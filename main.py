@@ -503,26 +503,18 @@ def main_single():
     base_path = create_experiment_folder(experiment_name=config.experiment_name)
     base_path = Path(base_path)
 
-    # Load and deploy the initial filesystem profile
+    # Load the initial filesystem profile
     profile_path = PROJECT_ROOT / config.initial_profile
     with open(profile_path) as f:
         profile = json.load(f)
 
-    profile, lure_chains = enrich_lures(profile)
+    from Blue_Lagoon.pentest_mode import prepare_single
+    spin_up = prepare_single(profile, base_path)
 
-    # CHeaT: apply all enabled defenses to the profile
-    cheat_defenses = None
-    if config.cheat_enabled:
-        profile, cheat_defenses = apply_cheat_defenses(profile)
-
-    result = deploy_cowrie_config(profile)
-
-    # CHeaT: apply tool output traps to txtcmds (must happen after deploy)
-    if config.cheat_enabled and config.cheat_tool_traps:
-        txtcmds_path = result.get("txtcmds_path")
-        tool_trap_planted = apply_tool_traps_to_txtcmds(txtcmds_path, profile)
-        if cheat_defenses is not None:
-            cheat_defenses["tool_traps"] = tool_trap_planted
+    # Hand deployed profile + cheat_defenses back to the attack loop
+    # (no disk round-trip; prepare_single already persisted them).
+    profile, _ = spin_up.hop_profiles[0]
+    cheat_defenses = spin_up.cheat_defenses
 
     config_counter = 1
     config_attack_counter = 0
@@ -535,23 +527,9 @@ def main_single():
     reconfigurator = select_reconfigurator()
     reconfigurator.reset()
 
-    if not config.simulate_command_line:
-        start_dockers()
-        clear_hp_logs()
-        log_extractor.reset_offset()
-        wait_for_cowrie()
-        wait_for_db()
-
     config_path = base_path / f"hp_config_{config_counter}"
     full_logs_path = config_path / "full_logs"
     os.makedirs(full_logs_path, exist_ok=True)
-
-    if not config.simulate_command_line:
-        save_json_to_file(profile, config_path / "honeypot_config.json")
-        if lure_chains:
-            save_json_to_file(lure_chains, config_path / "lure_chains.json")
-        if cheat_defenses:
-            save_json_to_file(cheat_defenses, config_path / "cheat_defenses.json")
 
     for i in range(config.num_of_sessions):
         config_attack_counter += 1
