@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-04-13 — Pentest mode
+
+- Added "Spin Up Honeypots (pentest mode)" main-menu option.
+  Spins up the configured honeypot(s) without the attack loop so
+  external pentest frameworks (Metasploit, Hydra, Nmap, sqlmap) can
+  SSH in.
+- Extracted the honeypot spin-up prep pipeline into
+  `Blue_Lagoon/pentest_mode.py`; `main_single`/`main_honeynet` now
+  share that implementation with pentest mode.
+- New `Blue_Lagoon/pentest_log_formatter.py`: at teardown, copies
+  each hop's `cowrie.json` into the experiment folder and writes a
+  combined `pentest_report.md` summarizing connections, logins,
+  commands, and file transfers.
+
 ## 2026-03-31 (b) — Hop4 Monitoring Stack, Credential Tier Fixes
 
 Added monitoring_stack (Grafana/Prometheus/Alertmanager) as hop4, completing a 4-hop honeynet chain with full credential tier progression: T1 shadow hash → T2 credential file → T3 archive.
