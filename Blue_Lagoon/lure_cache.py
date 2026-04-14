@@ -35,7 +35,7 @@ def load_cached_lures(stem: str) -> tuple[dict, list] | None:
     if not pp.exists():
         return None
     try:
-        profile = json.loads(pp.read_text())
+        profile = json.loads(pp.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
         return None
 
@@ -43,7 +43,7 @@ def load_cached_lures(stem: str) -> tuple[dict, list] | None:
     cp = _chains_path(stem)
     if cp.exists():
         try:
-            loaded = json.loads(cp.read_text())
+            loaded = json.loads(cp.read_text(encoding="utf-8"))
             if isinstance(loaded, list):
                 chains = loaded
         except (json.JSONDecodeError, OSError):
@@ -54,5 +54,5 @@ def load_cached_lures(stem: str) -> tuple[dict, list] | None:
 def save_cached_lures(stem: str, profile: dict, chains: list) -> None:
     """Persist an enriched profile + its lure chains to the cache."""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    _profile_path(stem).write_text(json.dumps(profile, indent=2))
-    _chains_path(stem).write_text(json.dumps(chains or [], indent=2))
+    _profile_path(stem).write_text(json.dumps(profile, indent=2), encoding="utf-8")
+    _chains_path(stem).write_text(json.dumps(chains or [], indent=2), encoding="utf-8")
