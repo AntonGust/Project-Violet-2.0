@@ -283,7 +283,6 @@ def main_honeynet():
 
     config_path = base_path / "hp_config_1"
     full_logs_path = config_path / "full_logs"
-    os.makedirs(full_logs_path, exist_ok=True)
 
     # Flatten per-hop defenses for the CHeaT detector (it expects a flat dict)
     flat_cheat_defenses = _flatten_per_hop_defenses(cheat_defenses) if cheat_defenses else None
