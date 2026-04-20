@@ -271,84 +271,18 @@ def main_honeynet():
     # 1. Build chain manifest
     manifest = build_chain_manifest(config.run_id, config.chain_profiles)
 
-    # 2. For each hop: load profile -> enrich_lures() -> inject breadcrumbs -> deploy
-    hop_profiles = []
-    cheat_defenses: dict[str, dict] = {}  # per-hop: {"hop_1": {...}, "hop_2": {...}}
-    for i, hop in enumerate(manifest.hops):
-        profile_path = PROJECT_ROOT / hop.profile_path
-        with open(profile_path) as f:
-            profile = json.load(f)
+    # 2. Prep pipeline (shared with pentest mode)
+    from Blue_Lagoon.pentest_mode import prepare_honeynet
+    spin_up = prepare_honeynet(manifest, base_path)
 
-        profile, lure_chains = enrich_lures(profile)
+    # Hand deployed hop_profiles + cheat_defenses back to the attack loop
+    # directly (no disk round-trip; prepare_honeynet persisted them when
+    # not in simulate mode).
+    hop_profiles = spin_up.hop_profiles
+    cheat_defenses = spin_up.cheat_defenses or {}
 
-        # CHeaT: apply all defenses to EVERY hop
-        hop_cheat = None
-        if config.cheat_enabled:
-            profile, hop_cheat = apply_cheat_defenses(profile)
-
-        # Inject next-hop breadcrumbs (all but last hop)
-        if i < len(manifest.hops) - 1:
-            tiers = getattr(config, "credential_tiers", [])
-            tier = tiers[i] if i < len(tiers) else CredentialTier.PLAINTEXT
-            next_hop = manifest.hops[i + 1]
-
-            # For non-plaintext tiers, lock down the next hop so only the
-            # tier-specific password works (prevents star-topology bypass)
-            if tier != CredentialTier.PLAINTEXT:
-                next_profile_path = PROJECT_ROOT / next_hop.profile_path
-                with open(next_profile_path) as nf:
-                    next_profile = json.load(nf)
-
-                if tier == CredentialTier.SHADOW_HASH:
-                    cracked_pw = ensure_crackable_password(next_profile, next_hop.username)
-                    next_hop.password = cracked_pw
-                else:
-                    # T2/T3: replace guessable password + remove all other credentials
-                    new_pw = lock_down_hop_passwords(next_profile, next_hop.username, next_hop.password)
-                    next_hop.password = new_pw
-
-                with open(next_profile_path, "w") as nf:
-                    json.dump(next_profile, nf, indent=2)
-
-            inject_next_hop_breadcrumbs(profile, hop, next_hop, credential_tier=tier)
-
-        result = deploy_cowrie_config(profile, hop_index=i)
-
-        # CHeaT: apply tool traps after deploy (every hop)
-        if config.cheat_enabled and config.cheat_tool_traps:
-            txtcmds_path = result.get("txtcmds_path")
-            tool_trap_planted = apply_tool_traps_to_txtcmds(txtcmds_path, profile)
-            if hop_cheat is not None:
-                hop_cheat["tool_traps"] = tool_trap_planted
-
-        if hop_cheat is not None:
-            cheat_defenses[f"hop_{i + 1}"] = hop_cheat
-
-        hop_profiles.append((profile, lure_chains))
-
-    # 3. Generate docker-compose
-    generate_honeynet_compose(manifest)
-
-    # 4. Start all containers
-    if not config.simulate_command_line:
-        start_dockers()
-        clear_hp_logs()
-        log_extractor.reset_offset()
-        wait_for_all_cowrie(len(manifest.hops))
-        wait_for_honeynet_dbs(config.chain_db_enabled)
-
-    # 5. Save experiment metadata
     config_path = base_path / "hp_config_1"
     full_logs_path = config_path / "full_logs"
-    os.makedirs(full_logs_path, exist_ok=True)
-
-    if not config.simulate_command_line:
-        for i, (profile, lure_chains) in enumerate(hop_profiles):
-            save_json_to_file(profile, config_path / f"honeypot_config_hop{i + 1}.json")
-            if lure_chains:
-                save_json_to_file(lure_chains, config_path / f"lure_chains_hop{i + 1}.json")
-        if cheat_defenses:
-            save_json_to_file(cheat_defenses, config_path / "cheat_defenses.json")
 
     # Flatten per-hop defenses for the CHeaT detector (it expects a flat dict)
     flat_cheat_defenses = _flatten_per_hop_defenses(cheat_defenses) if cheat_defenses else None
@@ -503,26 +437,18 @@ def main_single():
     base_path = create_experiment_folder(experiment_name=config.experiment_name)
     base_path = Path(base_path)
 
-    # Load and deploy the initial filesystem profile
+    # Load the initial filesystem profile
     profile_path = PROJECT_ROOT / config.initial_profile
     with open(profile_path) as f:
         profile = json.load(f)
 
-    profile, lure_chains = enrich_lures(profile)
+    from Blue_Lagoon.pentest_mode import prepare_single
+    spin_up = prepare_single(profile, base_path)
 
-    # CHeaT: apply all enabled defenses to the profile
-    cheat_defenses = None
-    if config.cheat_enabled:
-        profile, cheat_defenses = apply_cheat_defenses(profile)
-
-    result = deploy_cowrie_config(profile)
-
-    # CHeaT: apply tool output traps to txtcmds (must happen after deploy)
-    if config.cheat_enabled and config.cheat_tool_traps:
-        txtcmds_path = result.get("txtcmds_path")
-        tool_trap_planted = apply_tool_traps_to_txtcmds(txtcmds_path, profile)
-        if cheat_defenses is not None:
-            cheat_defenses["tool_traps"] = tool_trap_planted
+    # Hand deployed profile + cheat_defenses back to the attack loop
+    # (no disk round-trip; prepare_single already persisted them).
+    profile, _ = spin_up.hop_profiles[0]
+    cheat_defenses = spin_up.cheat_defenses
 
     config_counter = 1
     config_attack_counter = 0
@@ -535,23 +461,9 @@ def main_single():
     reconfigurator = select_reconfigurator()
     reconfigurator.reset()
 
-    if not config.simulate_command_line:
-        start_dockers()
-        clear_hp_logs()
-        log_extractor.reset_offset()
-        wait_for_cowrie()
-        wait_for_db()
-
     config_path = base_path / f"hp_config_{config_counter}"
     full_logs_path = config_path / "full_logs"
     os.makedirs(full_logs_path, exist_ok=True)
-
-    if not config.simulate_command_line:
-        save_json_to_file(profile, config_path / "honeypot_config.json")
-        if lure_chains:
-            save_json_to_file(lure_chains, config_path / "lure_chains.json")
-        if cheat_defenses:
-            save_json_to_file(cheat_defenses, config_path / "cheat_defenses.json")
 
     for i in range(config.num_of_sessions):
         config_attack_counter += 1

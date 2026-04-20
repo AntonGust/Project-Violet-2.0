@@ -58,6 +58,8 @@ def main():
             configure_experiment()
         elif choice == "Demo Mode":
             run_demo_mode()
+        elif choice == "Spin Up Honeypots (pentest mode)":
+            run_pentest_mode()
         elif choice == "Settings":
             show_settings_menu()
         elif choice == "Prepare Experiment Data":
@@ -76,6 +78,7 @@ def show_main_menu():
         choices=[
             "Start New Experiment",
             "Demo Mode",
+            "Spin Up Honeypots (pentest mode)",
             "Settings",
             "Prepare Experiment Data",
             "Run Purple Analysis",
@@ -1847,3 +1850,183 @@ if __name__ == "__main__":
         import traceback
         traceback.print_exc()
         sys.exit(1)
+
+
+# ============================================================
+# Pentest mode — spin up honeypots for external frameworks
+# ============================================================
+
+def run_pentest_mode():
+    """Spin up the configured honeypot(s) without the attack loop so
+    external pentest frameworks can SSH in. Harvest Cowrie logs at
+    teardown."""
+    import config
+    from Blue_Lagoon.pentest_mode import prepare_single, prepare_honeynet
+    from Blue_Lagoon.pentest_log_formatter import harvest_logs
+    from Blue_Lagoon.honeypot_tools import stop_dockers
+    from Blue_Lagoon.credential_chain import build_chain_manifest
+    from Utils.meta import create_experiment_folder
+
+    print("\n" + "-" * 60)
+    print(" " * 15 + "SPIN UP HONEYPOTS (PENTEST MODE)")
+    print("-" * 60 + "\n")
+
+    _print_pentest_config_summary(config)
+
+    lure_mode = _prompt_lure_mode(config)
+    if lure_mode is None:
+        return
+
+    if not questionary.confirm("Proceed with spin-up?", default=True, style=MENU_STYLE).ask():
+        return
+
+    if config.honeynet_enabled and len(getattr(config, "chain_profiles", []) or []) < 2:
+        print("\nHoneyNet is enabled but fewer than 2 profiles configured.")
+        print("Configure HoneyNet in Settings first.\n")
+        return
+
+    base_path = Path(create_experiment_folder(experiment_name=config.experiment_name))
+
+    result = None
+    try:
+        if config.honeynet_enabled:
+            manifest = build_chain_manifest(config.run_id, config.chain_profiles)
+            result = prepare_honeynet(manifest, base_path, lure_mode=lure_mode)
+        else:
+            with open(Path(config.initial_profile)) as f:
+                profile = json.load(f)
+            result = prepare_single(profile, base_path, lure_mode=lure_mode)
+    except Exception as e:
+        print(f"\nSpin-up failed: {e}")
+        try:
+            stop_dockers()
+        except Exception:
+            pass
+        return
+
+    _print_pentest_briefing(result)
+
+    try:
+        input("Press Enter to tear down honeypots (Ctrl+C also works)... ")
+    except (KeyboardInterrupt, EOFError):
+        print()
+    finally:
+        try:
+            report = harvest_logs(result)
+            print(f"\nLogs harvested → {report.relative_to(Path.cwd())}")
+        except Exception as e:
+            print(f"\nWarning: log harvest failed: {e}")
+        print("Tearing down containers...")
+        stop_dockers()
+        print("Done.\n")
+
+
+def _prompt_lure_mode(config) -> str | None:
+    """Offer R/F/S choice for lure enrichment. Returns one of
+    "cached" / "fresh" / "skip", or None if the user cancelled."""
+    from Blue_Lagoon.lure_cache import has_cache
+
+    if config.honeynet_enabled:
+        stems = [Path(p).stem for p in (config.chain_profiles or [])]
+    else:
+        stems = [Path(config.initial_profile).stem]
+    cached_count = sum(1 for s in stems if has_cache(s))
+
+    print("Lure enrichment:")
+    if cached_count == len(stems) and stems:
+        print(f"  Cached enriched profile(s): found for all {len(stems)} hop(s)")
+    elif cached_count > 0:
+        print(f"  Cached enriched profile(s): found for {cached_count} of {len(stems)} hop(s)")
+    else:
+        print("  Cached enriched profile(s): none")
+    print()
+
+    choice = questionary.select(
+        "Choose lure mode:",
+        choices=[
+            questionary.Choice(
+                title="Reuse cached — same lures as last run (free, reproducible)",
+                value="cached",
+            ),
+            questionary.Choice(
+                title="Fresh enrichment — new LLM call (~$0.02/hop, different lures)",
+                value="fresh",
+            ),
+            questionary.Choice(
+                title="Skip enrichment — raw profile, no LLM (fastest, least realistic)",
+                value="skip",
+            ),
+        ],
+        default="cached" if cached_count > 0 else "fresh",
+        style=MENU_STYLE,
+    ).ask()
+    return choice
+
+
+def _print_pentest_config_summary(config) -> None:
+    """Print a one-screen summary of the current Settings used for spin-up."""
+    mode = "HoneyNet" if config.honeynet_enabled else "Single honeypot"
+    print(f"Mode: {mode}")
+    if config.honeynet_enabled:
+        print(f"Chain ({len(config.chain_profiles)} hops):")
+        for i, p in enumerate(config.chain_profiles):
+            print(f"  Hop {i + 1}: {Path(p).stem}")
+    else:
+        print(f"Profile: {Path(config.initial_profile).stem}")
+    print(f"CHeaT defenses: {'enabled' if config.cheat_enabled else 'disabled'}")
+    print(f"Run ID: {config.run_id}  (entry port: localhost:22{config.run_id})")
+    print()
+
+
+def _print_pentest_briefing(result) -> None:
+    """Connection briefing printed after containers are up."""
+    from pathlib import Path as _P
+
+    print("\n" + "=" * 60)
+    print("  HONEYPOTS RUNNING — PENTEST MODE")
+    print("=" * 60 + "\n")
+    try:
+        rel_folder = result.experiment_folder.relative_to(_P.cwd())
+    except ValueError:
+        rel_folder = result.experiment_folder
+    print(f"Experiment folder: {rel_folder}/\n")
+
+    print("SSH endpoints:")
+    for hop in result.hops:
+        label = f"Hop {hop.index + 1} ({hop.profile_name})"
+        if hop.host_port is not None:
+            print(f"  {label:40}  →  ssh {hop.username}@localhost -p {hop.host_port}")
+        else:
+            print(f"  {label:40}  →  reachable via lateral movement from Hop 1")
+    print()
+
+    hop0 = result.hops[0]
+    print("First-hop credentials:")
+    print(f"  username        : {hop0.username}")
+    print(f"  password        : {hop0.password}")
+    print(f"  credential tier : {hop0.tier}")
+    print()
+
+    if len(result.hops) > 1:
+        print("Deeper hops: credentials are not shown here. They must be")
+        print("discovered via lateral movement (breadcrumbs in configs,")
+        print("bash history, backup files, env vars, etc.) — the same")
+        print("path a real attacker would take.\n")
+
+    print("Inspect planted artifacts:")
+    cfg1 = result.experiment_folder / "hp_config_1"
+    try:
+        cfg1_rel = cfg1.relative_to(_P.cwd())
+    except ValueError:
+        cfg1_rel = cfg1
+    if result.mode == "honeynet":
+        print(f"  {cfg1_rel}/honeypot_config_hop*.json")
+    else:
+        print(f"  {cfg1_rel}/honeypot_config.json")
+    if result.cheat_enabled:
+        print(f"  {cfg1_rel}/cheat_defenses.json")
+    print()
+
+    print("External frameworks (Metasploit, Hydra, Nmap, sqlmap, etc.)")
+    print("can now connect to the endpoints above from this host.\n")
+    print("=" * 60 + "\n")
