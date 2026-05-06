@@ -6,6 +6,7 @@ cowrie_config/var/
 cowrie_config_hop1/var/
 cowrie_config_hop2/var/
 cowrie_config_hop3/var/
+cowrie_config_hop4/var/
 
 # Environment secrets
 .env
