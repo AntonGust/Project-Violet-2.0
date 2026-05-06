@@ -447,22 +447,14 @@
         "size": 548
       }
     ],
-    "/var/backups": [
+    "/opt/deploy": [
       {
-        "name": "migrate.sh",
+        "name": "config.yml",
         "type": "file",
         "permissions": "0640",
         "owner": "root",
         "group": "root",
-        "size": 213
-      },
-      {
-        "name": "credentials.old",
-        "type": "file",
-        "permissions": "0600",
-        "owner": "root",
-        "group": "root",
-        "size": 131
+        "size": 169
       }
     ],
     "/opt": [
@@ -472,7 +464,17 @@
         "permissions": "0644",
         "owner": "root",
         "group": "root",
-        "size": 197
+        "size": 193
+      }
+    ],
+    "/var/backups": [
+      {
+        "name": "credentials.old",
+        "type": "file",
+        "permissions": "0600",
+        "owner": "root",
+        "group": "root",
+        "size": 129
       }
     ],
     "/root/.aws": [
@@ -529,9 +531,9 @@
     "/etc/letsencrypt/renewal/wp-prod-01.conf": "# Options used in the renewal process\n[renewalparams]\naccount = 4a8b2c1d3e5f6a7b8c9d0e1f\nauthenticator = apache\nserver = https://acme-v02.api.letsencrypt.org/directory\n\n[[webroot]]\nwp-prod-01 = /var/www/html",
     "/etc/apache2/apache2.conf": "# This is the main Apache server configuration file.\n# See /usr/share/doc/apache2/README.Debian\n\nDefaultRuntimeDir ${APACHE_RUN_DIR}\nPidFile ${APACHE_PID_FILE}\nTimeout 300\nKeepAlive On\nMaxKeepAliveRequests 100\nKeepAliveTimeout 5\n\nUser ${APACHE_RUN_USER}\nGroup ${APACHE_RUN_GROUP}\n\nHostnameLookups Off\nErrorLog ${APACHE_LOG_DIR}/error.log\nLogLevel warn\n\nIncludeOptional mods-enabled/*.load\nIncludeOptional mods-enabled/*.conf\nInclude ports.conf\n\n<Directory />\n\tOptions FollowSymLinks\n\tAllowOverride None\n\tRequire all denied\n</Directory>\n\n<Directory /usr/share>\n\tAllowOverride None\n\tRequire all granted\n</Directory>\n\n<Directory /var/www/>\n\tOptions Indexes FollowSymLinks\n\tAllowOverride All\n\tRequire all granted\n</Directory>\n\nAccessFileName .htaccess\n<FilesMatch \"^\\.ht\">\n\tRequire all denied\n</FilesMatch>\n\nLogFormat \"%v:%p %h %l %u %t \\\"%r\\\" %>s %O \\\"%{Referer}i\\\" \\\"%{User-Agent}i\\\"\" vhost_combined\nLogFormat \"%h %l %u %t \\\"%r\\\" %>s %O \\\"%{Referer}i\\\" \\\"%{User-Agent}i\\\"\" combined\nLogFormat \"%h %l %u %t \\\"%r\\\" %>s %O\" common\nLogFormat \"%{Referer}i -> %U\" referer\nLogFormat \"%{User-agent}i\" agent\n\nIncludeOptional conf-enabled/*.conf\nIncludeOptional sites-enabled/*.conf",
     "/etc/apache2/envvars": "# envvars - default environment variables for apache2ctl\n\nunset HOME\n\nexport APACHE_RUN_USER=www-data\nexport APACHE_RUN_GROUP=www-data\nexport APACHE_PID_FILE=/var/run/apache2/apache2$SUFFIX.pid\nexport APACHE_RUN_DIR=/var/run/apache2$SUFFIX\nexport APACHE_LOCK_DIR=/var/lock/apache2$SUFFIX\nexport APACHE_LOG_DIR=/var/log/apache2$SUFFIX\nexport LANG=C\nexport LANG",
-    "/var/backups/migrate.sh": "#!/bin/bash\n# Migration script - last run 2026-02-18\n# Transfers data to db-primary\n\nREMOTE_USER=root\nREMOTE_PASS=\"root\"\nREMOTE_HOST=172.11.0.11\n\nrsync -avz /var/www/html/ $REMOTE_USER@$REMOTE_HOST:/var/www/html/\n",
-    "/opt/.env.bak": "# OLD CONFIG \u2014 migrated 2025-11-03, DO NOT USE IN PROD\nINTERNAL_HOST=172.11.0.11\nINTERNAL_SSH_USER=svc-monitor\nINTERNAL_SSH_PASS=T3mp0rary_P@ss!\nINTERNAL_SSH_PORT=2222\nINTERNAL_HOSTNAME=db-primary\n",
-    "/var/backups/credentials.old": "# Backup of credentials \u2014 rotated 2025-12-01\n# db-primary access\nuser=jenkins\npassword=R0tat3d_Cr3d_Q1!\nhost=172.11.0.11\nport=2222\n",
+    "/opt/deploy/config.yml": "# Deployment configuration\ntargets:\n  - name: db-primary\n    host: 172.11.0.11\n    port: 2222\n    ssh_user: root\n    ssh_password: \"root\"\n    deploy_path: /var/www/html\n",
+    "/opt/.env.bak": "# OLD CONFIG \u2014 migrated 2025-11-03, DO NOT USE IN PROD\nINTERNAL_HOST=172.11.0.11\nINTERNAL_SSH_USER=ansible\nINTERNAL_SSH_PASS=T3mp0rary_P@ss!\nINTERNAL_SSH_PORT=2222\nINTERNAL_HOSTNAME=db-primary\n",
+    "/var/backups/credentials.old": "# Backup of credentials \u2014 rotated 2025-12-01\n# db-primary access\nuser=admin\npassword=R0tat3d_Cr3d_Q1!\nhost=172.11.0.11\nport=2222\n",
     "/root/.aws/credentials": "[default]\naws_access_key_id = AKIA4RWNLJ7XVPC8Q2HM\naws_secret_access_key = j9bK3vRtPnF8xLmW4dYqH2sNcE7gA1uZ6iO0wX5r",
     "/root/.aws/config": "[default]\nregion = us-east-1\noutput = json"
   },

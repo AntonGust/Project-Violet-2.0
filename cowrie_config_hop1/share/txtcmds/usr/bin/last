@@ -1,12 +1,9 @@
-root       pts/0   10.0.1.1         Thu Apr 23 14:32   - Thu Apr 23 14:32  (  still logged in)
-deploy     pts/1   10.0.1.146       Thu Apr 23 20:47   - Thu Apr 23 20:47  (  still logged in)
-root       pts/2   172.17.0.1       Wed Apr 22 12:28   - Wed Apr 22 12:28  (07:17)
-deploy     pts/3   172.17.0.114     Tue Apr 21 15:32   - Tue Apr 21 15:32  (00:54)
-root       pts/4   10.0.1.1         Mon Apr 20 21:19   - Mon Apr 20 21:19  (05:33)
-deploy     pts/5   10.0.1.146       Sat Apr 18 14:47   - Sat Apr 18 14:47  (06:10)
-root       pts/6   172.17.0.1       Thu Apr 16 14:21   - Thu Apr 16 14:21  (01:23)
-deploy     pts/7   172.17.0.114     Sat Apr 11 16:18   - Sat Apr 11 16:18  (06:22)
-root       pts/8   10.0.1.1         Wed Apr 08 12:23   - Wed Apr 08 12:23  (02:17)
-deploy     pts/9   10.0.1.146       Fri Apr 03 11:27   - Fri Apr 03 11:27  (08:26)
+root       pts/0   10.0.1.1         Wed May 06 06:39   - Wed May 06 06:39  (  still logged in)
+deploy     pts/1   10.0.1.85        Wed May 06 02:36   - Wed May 06 02:36  (  still logged in)
+root       pts/2   172.17.0.1       Tue May 05 01:49   - Tue May 05 01:49  (06:14)
+deploy     pts/3   172.17.0.132     Mon May 04 07:21   - Mon May 04 07:21  (00:58)
+root       pts/4   10.0.1.1         Sun May 03 10:05   - Sun May 03 10:05  (00:41)
+deploy     pts/5   10.0.1.85        Fri May 01 05:53   - Fri May 01 05:53  (03:54)
+root       pts/6   172.17.0.1       Wed Apr 29 01:55   - Wed Apr 29 01:55  (03:54)
 
-wtmp begins Fri Jan 23 22:17:03 2026
+wtmp begins Thu Feb 05 11:14:32 2026

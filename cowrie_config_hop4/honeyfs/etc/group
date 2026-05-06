@@ -48,4 +48,4 @@ grafana:x:472:
 prometheus:x:473:
 sysops:x:1000:deploy
 alertmanager:x:474:
-deploy:x:1100:
+deploy:x:1002:

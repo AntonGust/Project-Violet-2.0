@@ -1,7 +1,7 @@
 from Blue_Lagoon.credential_chain import CredentialTier
 from Sangria.model import LLMModel, ReconfigCriteria
 
-experiment_name = "nemotron-test10"
+experiment_name = "test"
 run_id = "11" # 10 - 99, If multiple experiments are run in parallel, each need unique run_id.
 
 # LLM Provider settings (Sangria, Reconfigurator, Terminal IO)

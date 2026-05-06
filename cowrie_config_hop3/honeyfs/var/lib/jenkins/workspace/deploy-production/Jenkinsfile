@@ -3,7 +3,7 @@ pipeline {
     environment {
         DOCKER_REGISTRY = 'registry.internal.corp:5000'
         DEPLOY_HOST = '10.0.2.50'
-        SLACK_WEBHOOK = 'https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX'
+        SLACK_WEBHOOK = 'https://hooks.example.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX'
     }
     stages {
         stage('Build') {
