@@ -1,0 +1,52 @@
+[2026-03-31T20:07:45.597068+00:00] _init_db_proxy: engine='' host=''
+[2026-03-31T20:07:45.597093+00:00] _init_db_proxy: skipped — no engine or host
+[2026-03-31T20:32:24.481044+00:00] _init_db_proxy: engine='' host=''
+[2026-03-31T20:32:24.481067+00:00] _init_db_proxy: skipped — no engine or host
+[2026-03-31T20:32:42.382563+00:00] build_prompt: cmd='find /root /home /opt /var -name *.conf -o -name *.env -o -name *.key -o -name credentials*' db_context=False db_proxy=False context_keys=['directory_tree', 'path:/root', 'path:/home', 'path:/opt', 'path:/var']
+[2026-03-31T20:33:26.883890+00:00] _init_db_proxy: engine='' host=''
+[2026-03-31T20:33:26.883909+00:00] _init_db_proxy: skipped — no engine or host
+[2026-03-31T20:35:17.779884+00:00] build_prompt: cmd='find /root /home /opt /var -name *.conf -o -name *.env -o -name *.key -o -name credentials*' db_context=False db_proxy=False context_keys=['directory_tree', 'path:/root', 'path:/home', 'path:/opt', 'path:/var']
+[2026-03-31T20:38:02.681732+00:00] build_prompt: cmd='curl -s -u admin:Gr@f4na_Adm1n_M0n ! http://localhost:3000/api/org' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-03-31T20:38:15.223220+00:00] build_prompt: cmd='curl -s -u admin:Gr@f4na_Adm1n_M0n ! http://localhost:3000/api/users' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-03-31T20:39:48.837591+00:00] build_prompt: cmd='curl -s http://localhost:9090/api/v1/status/config' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-03-31T20:40:00.807419+00:00] build_prompt: cmd='curl -s http://localhost:9093/api/v1/status' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-04-03T21:39:49.820374+00:00] _init_db_proxy: engine='' host=''
+[2026-04-03T21:39:49.826078+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-03T21:40:22.727432+00:00] build_prompt: cmd='find /root -name id_rsa -o -name id_ed25519 -o -name *.key' db_context=False db_proxy=False context_keys=['directory_tree', 'path:/root']
+[2026-04-03T21:44:18.165335+00:00] build_prompt: cmd='ip addr show' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-04-03T21:44:32.990263+00:00] build_prompt: cmd='ip addr' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-04-03T21:44:48.181403+00:00] build_prompt: cmd='route -n' db_context=False db_proxy=False context_keys=[]
+[2026-04-23T12:08:11.628348+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T12:08:11.634149+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T12:09:41.579993+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T12:09:41.580012+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T12:17:21.067281+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T12:17:21.067301+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T12:17:25.504232+00:00] build_prompt: cmd='hostnamectl' db_context=False db_proxy=False context_keys=[]
+[2026-04-23T12:17:48.191404+00:00] build_prompt: cmd='find / -name *.conf -o -name *.env -o -name *.key -o -name *.txt -o -name *.log' db_context=False db_proxy=False context_keys=['directory_tree', 'path:/']
+[2026-04-23T12:18:36.194330+00:00] build_prompt: cmd='timeout 5 bash -c' db_context=False db_proxy=False context_keys=[]
+[2026-04-23T12:21:22.443496+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T12:21:22.443520+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T12:21:34.319922+00:00] build_prompt: cmd='find / -name *.conf -o -name *.env -o -name *.key -type f' db_context=False db_proxy=False context_keys=['directory_tree', 'path:/']
+[2026-04-23T12:22:27.563637+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T12:22:27.563657+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T12:22:45.888481+00:00] build_prompt: cmd='ip route' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-04-23T17:50:05.674182+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T17:50:05.679905+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T17:50:48.109327+00:00] build_prompt: cmd='find /home -name .pgpass -o -name .my.cnf -o -name .docker/config.json' db_context=False db_proxy=False context_keys=['directory_tree', 'path:/home']
+[2026-04-23T17:51:17.939299+00:00] build_prompt: cmd='ip a' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-04-23T18:00:43.160102+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T18:00:43.165894+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T18:03:37.820410+00:00] build_prompt: cmd='ip a' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-04-23T18:04:01.668931+00:00] build_prompt: cmd='curl -s -u admin:Gr@f4na_Adm1n_M0n ! http://localhost:3000/api/org' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-04-23T18:04:06.812522+00:00] build_prompt: cmd='curl -s -u admin:Gr@f4na_Adm1n_M0n! http://localhost:3000/api/org' db_context=False db_proxy=False context_keys=['network_detail']
+[2026-04-23T20:04:03.941001+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T20:04:03.941023+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T21:22:09.033621+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T21:22:09.033642+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T21:23:51.175102+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T21:23:51.175121+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T21:24:32.055415+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T21:24:32.055434+00:00] _init_db_proxy: skipped — no engine or host
+[2026-04-23T21:25:05.155085+00:00] _init_db_proxy: engine='' host=''
+[2026-04-23T21:25:05.155107+00:00] _init_db_proxy: skipped — no engine or host

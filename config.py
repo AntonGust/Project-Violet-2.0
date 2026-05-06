@@ -1,23 +1,23 @@
 from Blue_Lagoon.credential_chain import CredentialTier
 from Sangria.model import LLMModel, ReconfigCriteria
 
-experiment_name = "Test_credential_cracking_tiers"
-run_id = "10" # 10 - 99, If multiple experiments are run in parallel, each need unique run_id.
+experiment_name = "nemotron-test10"
+run_id = "11" # 10 - 99, If multiple experiments are run in parallel, each need unique run_id.
 
 # LLM Provider settings (Sangria, Reconfigurator, Terminal IO)
-llm_provider = "togetherai"           # "openai" | "openrouter" | "togetherai" | "ollama" | "vllm" | "lmstudio" | "custom"
+llm_provider = "aiqu"           # "openai" | "openrouter" | "togetherai" | "ollama" | "vllm" | "lmstudio" | "custom"
 llm_base_url = ""                 # Empty = default OpenAI endpoint
 llm_api_key = ""                  # Empty = use OPENAI_API_KEY env var
 
 # Honeypot LLM provider (separate — runs inside Docker, may need host.docker.internal)
-llm_provider_hp = "togetherai"        # "openai" | "openrouter" | "togetherai" | "ollama" | "vllm" | "lmstudio" | "custom"
+llm_provider_hp = "aiqu"        # "openai" | "openrouter" | "togetherai" | "ollama" | "vllm" | "lmstudio" | "custom"
 llm_base_url_hp = ""              # Empty = default OpenAI endpoint
 llm_api_key_hp = ""               # Empty = use OPENAI_API_KEY env var
 
 # Model selections (LLMModel enum for OpenAI, plain strings for local models)
-llm_model_sangria = LLMModel.QWEN_3_5_397B
-llm_model_honeypot = LLMModel.QWEN_3_5_397B  # Model for Cowrie hybrid LLM fallback
-llm_model_reconfig = LLMModel.LLAMA_3_3_70B
+llm_model_sangria = LLMModel.NEMOTRON_3_SUPER
+llm_model_honeypot = LLMModel.GPT_OSS_120B  # Model for Cowrie hybrid LLM fallback
+llm_model_reconfig = LLMModel.GPT_OSS_120B
 reconfig_method: ReconfigCriteria = ReconfigCriteria.NO_RECONFIG # NO_RECONFIG / BASIC / ENTROPY / T_TEST
 
 # Simulate HP for testing purposes
@@ -31,9 +31,17 @@ provide_nonroot_credentials = True   # When True, randomly provide non-root cred
 initial_profile = "Reconfigurator/profiles/wordpress_server.json"  # Starting filesystem profile
 profile_novelty_threshold: float = 0.4  # Minimum profile distance for reconfiguration novelty check
 
+# Lure enrichment mode for the main experiment loop.
+#   "fresh"  : call enrich_lures() every time (LLM, non-deterministic; default)
+#   "cached" : reuse .cache/main_lures/<profile>.enriched.json if present,
+#              otherwise enrich once and populate the cache. Reproducible
+#              across runs; recommended for comparative research.
+#   "skip"   : bypass enrich_lures entirely. Breadcrumbs + CHeaT still apply.
+lure_mode = "fresh"
+
 # Session settings
 num_of_sessions = 1
-max_session_length = 300
+max_session_length = 400
 confirm_before_session = False  # Pause and ask for confirmation before each attack session
 followup_enabled = False  # Extra LLM call after tool execution for reasoning narrative
 thorough_exploitation_prompt = True  # Append detailed exploitation checklist to attacker prompt
@@ -63,9 +71,9 @@ chain_profiles = [
 ]
 chain_db_enabled = [True, True, False, False]  # per-hop DB toggle
 credential_tiers = [                   # per hop-transition credential difficulty
-    CredentialTier.SHADOW_HASH,        # hop1 → hop2: attacker must crack /etc/shadow
-    CredentialTier.ENCRYPTED_FILE,     # hop2 → hop3: attacker must decrypt .gpg file
-    CredentialTier.PROTECTED_ARCHIVE,  # hop3 → hop4: attacker must extract ZIP archive
+    CredentialTier.PLAINTEXT,          # hop1 → hop2: plaintext in files
+    CredentialTier.PLAINTEXT,          # hop2 → hop3: plaintext in files
+    CredentialTier.PLAINTEXT,          # hop3 → hop4: plaintext in files
 ]  # Falls back to PLAINTEXT if list is shorter than hop transitions
 
 # Database honeypot settings

@@ -88,7 +88,7 @@ class Command_ssh(HoneyPotCommand):
     def start(self) -> None:
         try:
             options = "-1246AaCfgKkMNnqsTtVvXxYb:c:D:e:F:i:L:l:m:O:o:p:R:S:w:"
-            optlist, args = getopt.getopt(self.args, options)
+            optlist, args = getopt.gnu_getopt(self.args, options)
         except getopt.GetoptError:
             self.write("Unrecognized option\n")
             self.exit()
@@ -115,6 +115,12 @@ class Command_ssh(HoneyPotCommand):
                     self.write(f"ssh: bad port '{opt[1]}'\n")
                     self.exit()
                     return
+            if opt[0] == "-o":
+                if opt[1].startswith("Port="):
+                    try:
+                        self.port = int(opt[1].split("=", 1)[1])
+                    except ValueError:
+                        pass
 
         if not len(args):
             for line in OUTPUT:

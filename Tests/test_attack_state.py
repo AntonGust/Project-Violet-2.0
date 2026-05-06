@@ -78,8 +78,8 @@ class TestSSHParsing:
         host = state.hosts["172.10.0.5"]
         assert host.visited is False
         assert host.access_level == "discovered"
-        # Should be in failed attempts
-        assert "ssh user@172.10.0.5" in state.failed_attempts
+        # Should be in failed attempts (structured format)
+        assert any("172.10.0.5" in a for a in state.failed_attempts)
 
     def test_ssh_nonroot_access(self, state):
         state.update_from_tool_call(
@@ -243,7 +243,7 @@ class TestFailedAttempts:
             {"input": "ssh admin@10.0.0.1"},
             "Permission denied (publickey,password).",
         )
-        assert "ssh admin@10.0.0.1" in state.failed_attempts
+        assert any("10.0.0.1" in a for a in state.failed_attempts)
 
     def test_connection_refused(self, state):
         state.update_from_tool_call(
@@ -251,7 +251,7 @@ class TestFailedAttempts:
             {"input": "ssh root@10.0.0.2"},
             "ssh: connect to host 10.0.0.2 port 22: Connection refused",
         )
-        assert "ssh root@10.0.0.2" in state.failed_attempts
+        assert any("10.0.0.2" in a for a in state.failed_attempts)
 
     def test_no_duplicate_failures(self, state):
         for _ in range(3):
@@ -260,7 +260,9 @@ class TestFailedAttempts:
                 {"input": "ssh root@10.0.0.1"},
                 "Connection refused",
             )
-        assert state.failed_attempts.count("ssh root@10.0.0.1") == 1
+        # Structured SSH failures should not duplicate
+        matching = [a for a in state.failed_attempts if "10.0.0.1" in a]
+        assert len(matching) == 1
 
 
 # ---------------------------------------------------------------------------

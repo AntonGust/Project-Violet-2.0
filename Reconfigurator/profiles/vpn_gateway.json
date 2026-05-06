@@ -15,7 +15,7 @@
       "gid": 0,
       "home": "/root",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$xyz$fakehashroot",
+      "password_hash": "*",
       "groups": [
         "root"
       ]
@@ -37,7 +37,7 @@
       "gid": 1000,
       "home": "/home/netadmin",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$uvw$fakehashnetadmin",
+      "password_hash": "*",
       "groups": [
         "netadmin",
         "sudo",

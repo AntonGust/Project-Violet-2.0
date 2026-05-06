@@ -15,7 +15,7 @@
       "gid": 0,
       "home": "/root",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$rPi$fakehashroot",
+      "password_hash": "*",
       "groups": [
         "root"
       ]
@@ -37,7 +37,7 @@
       "gid": 1000,
       "home": "/home/nodered",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$nrd$fakehashnodered",
+      "password_hash": "*",
       "groups": [
         "nodered",
         "gpio",
@@ -52,7 +52,7 @@
       "gid": 1001,
       "home": "/home/iotadmin",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$iot$fakehashiotadmin",
+      "password_hash": "*",
       "groups": [
         "iotadmin",
         "sudo",

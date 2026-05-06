@@ -586,7 +586,7 @@ class HoneyPotShell:
 
                     handler = self.protocol.llm_fallback_handler
                     d = handler.handle_command(cmd_string)
-                    d.addCallback(self._write_llm_response)
+                    d.addCallback(self._write_llm_response, cmd_string)
                     d.addErrback(self._llm_error_fallback, cmd["command"])
                     pp = None
                     break
@@ -631,12 +631,21 @@ class HoneyPotShell:
         if pp:
             self.protocol.call_command(pp, cmdclass, *cmd_array[0]["rargs"])
 
-    def _write_llm_response(self, response: str) -> None:
+    def _write_llm_response(self, response: str, cmd_string: str = "") -> None:
         """Write LLM fallback response to terminal, then continue pending commands."""
         self.protocol.llm_pending = False
+        if not self.protocol.terminal:
+            return
         if response:
             if not response.endswith("\n"):
                 response += "\n"
+            log.msg(
+                eventid="cowrie.command.output",
+                input=cmd_string,
+                output=response.rstrip("\n"),
+                source="llm",
+                format="OUTPUT (%(source)s): %(input)s -> %(output)s",
+            )
             self.protocol.terminal.write(response.encode("utf8"))
         # Continue processing remaining semicolon-separated commands
         if self.cmdpending:
@@ -648,6 +657,8 @@ class HoneyPotShell:
         """On LLM error, fall back to 'command not found', then continue pending commands."""
         self.protocol.llm_pending = False
         log.msg(f"HybridLLM fallback error: {failure_obj}")
+        if not self.protocol.terminal:
+            return
         message = f"-bash: {cmd}: command not found\n".encode("utf8")
         self.protocol.terminal.write(message)
         # Continue processing remaining semicolon-separated commands

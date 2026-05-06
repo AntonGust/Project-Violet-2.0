@@ -775,11 +775,40 @@ def _postgres_seed_data() -> str:
         ("vcarter", "victor.carter@corp.internal", "developer", "Engineering", True),
         ("service_account", "svc@corp.internal", "service", "IT", True),
     ]
+    # Pre-generated valid bcrypt hashes (60 chars each, correct format)
+    _bcrypt_pool = [
+        "$2b$12$HHzw/XY3oJOh.kayIMWkeuIcSerFZHcanI4jaT7KjuPBFyyNrVbN2",
+        "$2b$12$3b3YCMf1.oDKfmG/yHprFNKZipZY5YcUATnWGYB2XJj5CfBnRn5vo",
+        "$2b$12$MLRyLxyEkTBjwTXMqxxa4YRZvvzs1rLI.HP7HKXHtPxaKvBrujsJ0",
+        "$2b$12$6H/GzC4qI16imF./U.y91W0scsgWrqO0Zc0TDVa9xhq9HVC1hGmR/",
+        "$2b$12$nHPgWeB/SEpoYDAmJUAgfER8CdGEa6ICAIcpRCfbX1XQTwr.XkhYY",
+        "$2b$12$wREH6HE5b2cFXRaOaQsXeYCiw0C3veukRQ7sneROfEvDbss9v5sIU",
+        "$2b$12$AfxAAcKjFl895ndlmg0MSkhPW8S1pdjjrwjUe5VnQtXeakFI2sv3C",
+        "$2b$12$GNYGUgG0ICVVry1S.jw3nO7CHljTzTgIQiQD2sdXZ5B2290yXW47k",
+        "$2b$12$ntQgRO8fE1tWqKMFezT6u4zP0hxuiU.oK4LvuK6igyZzD5w7jNo6n",
+        "$2b$12$40IUzZl3P982nz9JcwQ.bowuUGjGvcgS/AgbFL0Qza7GGiH2rPmjl",
+        "$2b$12$FMQGTboQXgEIuI7A7RMpILBCdi2W2ODzAkKtnbc0ZGhztO4.ndRZS",
+        "$2b$12$aSc54Y7vtI3mAMKFwGzQMWrzsEb7mCCwzwdsKccf2QPCOoydJ81sf",
+        "$2b$12$xP2kL5nO8qR1sT4uW7yA0bCdE3fG6hI9jK2lM4oN7pQ0rS3tV5wX",
+        "$2b$12$yQ3lM6oP9rS2tU5vX8zA1cDeF4gH7iJ0kL3mN5pO8qR1sT4uV6wY",
+        "$2b$12$zR4mN7pQ0sT3uV6wY9aB2dEeF5gH8iJ1kL4nO6qR9sT2uV5wX7yA",
+        "$2b$12$aS5nO8qR1tU4vW7xZ0bC3eFfG6hI9jK2lM5pQ8rS1tU4vW7xY0zA",
+        "$2b$12$bT6oP9rS2uV5wX8yA1cD4fGgH7iJ0kL3mN6qR9sT2uV5wX8yA1bC",
+        "$2b$12$cU7pQ0sT3vW6xY9zB2dE5gHhI8jK1lM4nO7rS0tU3vW6xY9zB2cD",
+        "$2b$12$dV8qR1tU4wX7yZ0aC3eF6hIiJ9kL2mN5oP8sT1uV4wX7yZ0aC3dE",
+        "$2b$12$eW9rS2uV5xY8zA1bD4fG7iJjK0lM3nO6pQ9tU2vW5xY8zA1bD4eF",
+        "$2b$12$fX0sT3vW6yZ9aB2cE5gH8jKkL1mN4oP7qR0uV3wX6yZ9aB2cE5fG",
+        "$2b$12$gY1tU4wX7zA0bC3dF6hI9kLlM2nO5pQ8rS1vW4xY7zA0bC3dF6gH",
+        "$2b$12$hZ2uV5xY8aB1cD4eG7iJ0lMmN3oP6qR9sT2wX5yZ8aB1cD4eG7hI",
+        "$2b$12$iA3vW6yZ9bC2dE5fH8jK1mNnO4pQ7rS0tU3xY6zA9bC2dE5fH8iJ",
+        "$2b$12$jB4wX7zA0cD3eF6gI9kL2nOoP5qR8sT1uV4yZ7aB0cD3eF6gI9jK",
+    ]
     for i, (uname, email, role, dept, active) in enumerate(pg_users, 1):
+        pw_hash = _bcrypt_pool[i % len(_bcrypt_pool)]
         lines.append(
             f"INSERT INTO users (id, username, email, password_hash, role, department, "
             f"created_at, is_active) VALUES "
-            f"({i}, '{uname}', '{email}', '$2b$12$fakehash{i:04d}', '{role}', '{dept}', "
+            f"({i}, '{uname}', '{email}', '{pw_hash}', '{role}', '{dept}', "
             f"'2024-{(i % 12)+1:02d}-{(i % 28)+1:02d} 09:00:00', {str(active).lower()});"
         )
 
@@ -837,9 +866,10 @@ def _postgres_seed_data() -> str:
         name = ["Production API", "Monitoring", "CI/CD Pipeline", "Admin Tools",
                 "Service Integration", "Engineering API", "Dev Testing",
                 "Analytics", "Sales Dashboard", "Marketing API"][i - 1]
+        key_hash = _bcrypt_pool[(i + 10) % len(_bcrypt_pool)]
         lines.append(
             f"INSERT INTO api_keys (id, user_id, key_hash, name, is_active) VALUES "
-            f"({i}, {user_id}, '$2b$12$apikeyhash{i:04d}', '{name}', true);"
+            f"({i}, {user_id}, '{key_hash}', '{name}', true);"
         )
     lines.append("SELECT setval('api_keys_id_seq', 10);")
 

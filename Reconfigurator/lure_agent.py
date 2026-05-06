@@ -258,7 +258,7 @@ Generate a JSON object with these keys:
    - Credentials in files must reference services that exist in the profile
 
 2. **directory_tree_additions**: dict of {{parent_dir: [entries]}} where each entry is
-   {{"name": str, "type": "file"|"dir", "permissions": str, "owner": str, "group": str, "size": int}}
+   {{"name": str, "type": "file"|"dir", "permissions": str (octal, e.g. "0644"), "owner": str, "group": str, "size": int}}
 
 3. **installed_packages_additions**: list of package names to add (e.g. ["awscli", "docker-ce"])
 

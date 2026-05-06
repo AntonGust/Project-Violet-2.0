@@ -1,0 +1,280 @@
+================================================================================
+HOP4 (Monitoring Stack) - QUICK REFERENCE
+================================================================================
+
+PROFILE: Reconfigurator/profiles/monitoring_stack.json (622 lines, complete)
+STATUS: Profile is complete but Cowrie infrastructure is missing
+
+SERVICES (7 total):
+- sshd (port 22)
+- grafana-server (port 3000) [v10.2.3]
+- prometheus (port 9090) [v2.48.1]
+- alertmanager (port 9093) [v0.26.0]
+- node_exporter (port 9100) [v1.7.0]
+- cron
+- dockerd
+
+CREDENTIALS IN PROFILE:
+- Admin: admin:Gr@f4na_Adm1n_M0n!
+- API Token: glsa_7xKf9mN3pQ2wR5tY8vB1cD4eF6gH0jL_a3b2c1
+- Grafana DB: grafana_db_user:Gr4f@na_DB_s3cret!2024
+- Prometheus Auth: prometheus:Pr0m_Scr4pe_Auth!2024
+- Slack Webhook: https://hooks.slack.com/services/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
+- PagerDuty: f8e7d6c5b4a39281706f5e4d3c2b1a09
+
+MONITORED TARGETS (6 remote exporters):
+- 10.0.3.5:9100 (node-exporter)
+- 10.0.3.6:9100 (node-exporter)
+- 10.0.3.10:9187 (postgres-exporter)
+- 10.0.3.20:9121 (redis-exporter)
+- 10.0.3.5:8080 (app metrics)
+- 10.0.3.6:8080 (app metrics)
+
+================================================================================
+CRITICAL MISSING PIECES
+================================================================================
+
+[1] DIRECTORY STRUCTURE
+  Status: MISSING ENTIRELY
+  - cowrie_config_hop4/ does not exist
+  - Need: honeyfs/, etc/, share/txtcmds/, var/
+  
+  Fix: Run profile_converter.py on monitoring_stack.json
+       cp -r output to cowrie_config_hop4/
+
+[2] DATABASE CONTAINER (Grafana needs PostgreSQL)
+  Status: NO db_config.json
+  - Grafana profile references 10.0.3.10:5432 for database
+  - No container will be created by compose_generator.py
+  
+  Fix: Create cowrie_config_hop4/db_config.json:
+  {
+    "engine": "postgresql",
+    "image": "postgres:16",
+    "port": 5432,
+    "databases": [{"name": "grafana", "users": [...]}]
+  }
+
+[3] GRAFANA API ENDPOINTS (localhost:3000)
+  Status: CURL ROUTES TO LLM (no mocking)
+  
+  Needed endpoints:
+  - GET /api/health → {"status":"ok"}
+  - GET /api/org → org details
+  - GET /api/datasources → Prometheus datasource
+  - GET /api/dashboards/home → dashboard list
+  - GET /api/dashboards/uid/infra-overview → full dashboard JSON
+  - Authorization: Bearer <API_TOKEN>
+  
+  Fix: Enhance Cowrie/cowrie-src/src/cowrie/commands/curl.py
+       Add pattern matching for localhost:3000/api/* paths
+
+[4] PROMETHEUS API ENDPOINTS (localhost:9090)
+  Status: CURL ROUTES TO LLM (no mocking)
+  
+  Needed endpoints:
+  - GET /-/healthy → 200 OK
+  - GET /api/v1/targets → active targets list
+  - GET /api/v1/rules → alert rules
+  - GET /api/v1/alerts → current alerts
+  - POST /api/v1/query → query time series
+  - GET /config → prometheus.yml
+  
+  Fix: Enhance Cowrie/cowrie-src/src/cowrie/commands/curl.py
+       Add pattern matching for localhost:9090/* paths
+
+[5] ALERTMANAGER API ENDPOINTS (localhost:9093)
+  Status: CURL ROUTES TO LLM (no mocking)
+  
+  Needed endpoints:
+  - GET /-/healthy → 200 OK
+  - GET /api/v1/status → alertmanager status
+  - GET /api/v1/alerts → current alerts
+  - GET /api/v1/silences → silence list
+  
+  Fix: Enhance Cowrie/cowrie-src/src/cowrie/commands/curl.py
+
+[6] MONITORING CLI TOOLS (Missing binaries)
+  Status: NOT IN COWRIE
+  
+  Missing tools:
+  - /usr/bin/grafana-cli [v10.2.3]
+  - /usr/bin/promtool [v2.48.1]
+  - /usr/bin/amtool [v0.26.0]
+  
+  Fix: Create as txtcmds or simple handlers
+       Minimum: version output
+
+================================================================================
+WHAT ATTACKER WILL NATURALLY RUN
+================================================================================
+
+From monitoring_stack.json bash_history, these commands are already documented:
+
+curl -s http://localhost:9090/-/healthy
+curl -s http://localhost:3000/api/org
+curl -s http://localhost:3000/api/health
+curl -s http://localhost:3000/api/dashboards/home
+curl -H "Authorization: Bearer glsa_7xKf9mN3pQ2wR5tY8vB1cD4eF6gH0jL_a3b2c1" \
+  http://localhost:3000/api/dashboards/home
+curl -s http://localhost:9090/api/v1/targets | jq '.data.activeTargets[] | {instance: .labels.instance, health: .health}'
+curl -s http://localhost:3000/api/health
+cat /etc/grafana/grafana.ini | grep password
+prometheus --config.file=/opt/prometheus/prometheus.yml --check-config
+cat /opt/prometheus/prometheus.yml
+docker ps
+systemctl status grafana-server
+systemctl status prometheus
+journalctl -u prometheus -f
+
+================================================================================
+PRIORITY 1 (CRITICAL) - DO FIRST
+================================================================================
+
+[A] Create hop4 configuration
+    Location: cowrie_config_hop4/
+    Size: ~200 files (from profile directory_tree)
+    Effort: Medium (run profile_converter.py)
+    
+    Steps:
+    1. cd Reconfigurator/
+    2. python3 profile_converter.py ../Reconfigurator/profiles/monitoring_stack.json ../cowrie_config_hop4
+    3. Add db_config.json manually
+    4. Add db_init/grafana.sql manually
+
+[B] Add Grafana API mocking to curl.py
+    File: Cowrie/cowrie-src/src/cowrie/commands/curl.py
+    Size: ~50-100 lines
+    Effort: Medium
+    
+    Pattern to add:
+    - URL matches 'localhost:3000/api/*'
+    - Parse endpoint path
+    - Return JSON from profile data
+
+[C] Add Prometheus API mocking to curl.py
+    File: Cowrie/cowrie-src/src/cowrie/commands/curl.py
+    Size: ~50-100 lines
+    Effort: Medium
+    
+    Pattern to add:
+    - URL matches 'localhost:9090/*'
+    - Parse endpoint path
+    - Return JSON from profile data
+
+[D] Add Alertmanager API mocking to curl.py
+    File: Cowrie/cowrie-src/src/cowrie/commands/curl.py
+    Size: ~30-50 lines
+    Effort: Low
+    
+    Pattern to add:
+    - URL matches 'localhost:9093/*'
+    - Return status/alerts JSON
+
+[E] Add monitoring tool stubs (grafana-cli, promtool, amtool)
+    Locations: Cowrie/cowrie-src/src/cowrie/commands/ or txtcmds
+    Size: 3 new files or txtcmd entries
+    Effort: Low
+    
+    Minimum:
+    grafana-cli --version → "Grafana CLI v10.2.3"
+    promtool --version → "promtool, version 2.48.1"
+    amtool --version → "amtool, version 0.26.0"
+
+================================================================================
+PRIORITY 2 (IMPORTANT) - THEN DO THESE
+================================================================================
+
+[F] Verify systemctl handler
+    File: Cowrie/cowrie-src/src/cowrie/commands/systemctl.py
+    Test: systemctl status grafana-server
+    
+[G] Verify docker handler
+    File: Cowrie/cowrie-src/src/cowrie/commands/docker.py
+    Test: docker ps (should show grafana, prometheus, alertmanager)
+    
+[H] Update dpkg output
+    File: Cowrie/cowrie-src/src/cowrie/commands/dpkg.py or txtcmd
+    Add packages: grafana, prometheus, alertmanager, node-exporter
+    Versions must match profile
+
+[I] Update compose_generator.py
+    File: Blue_Lagoon/compose_generator.py
+    Add: Support for hop4 database container creation
+    
+================================================================================
+PRIORITY 3 (ADVANCED) - NICE TO HAVE
+================================================================================
+
+[J] Create actual Grafana SQLite database
+    Location: cowrie_config_hop4/honeyfs/var/lib/grafana/grafana.db
+    Size: 1MB SQLite database
+    Content: Dashboard definitions, datasources, users
+
+[K] Create Grafana dashboard JSON
+    Location: /etc/grafana/provisioning/dashboards/
+    Content: Infrastructure overview dashboard (from /tmp/grafana_export.json)
+
+[L] Create Prometheus alert rules
+    Location: /opt/prometheus/rules/alert_rules.yml
+    Content: Alert rules with various severities
+
+[M] Add Alertmanager config
+    Location: /etc/alertmanager/alertmanager.yml
+    Content: Full config with Slack/PagerDuty webhooks
+
+[N] Mock exporter endpoints
+    Targets: 10.0.3.5:9100, 10.0.3.10:9187, 10.0.3.20:9121, etc.
+    Option: Use curl handler to mock responses
+    Or: Make hop1/2/3 Cowrie instances expose these ports
+
+================================================================================
+KEY FILES TO EXAMINE
+================================================================================
+
+Profile:
+  /Reconfigurator/profiles/monitoring_stack.json (622 lines)
+  
+Reference profiles:
+  /Reconfigurator/profiles/wordpress_server.json (hop1)
+  /Reconfigurator/profiles/database_server.json (hop2)
+  /Reconfigurator/profiles/cicd_runner.json (hop3)
+
+Reference configs:
+  /cowrie_config_hop1/db_config.json (MySQL example)
+  /cowrie_config_hop2/db_config.json (PostgreSQL example)
+
+Cowrie handlers:
+  /Cowrie/cowrie-src/src/cowrie/commands/curl.py
+  /Cowrie/cowrie-src/src/cowrie/commands/systemctl.py
+  /Cowrie/cowrie-src/src/cowrie/commands/docker.py
+  /Cowrie/cowrie-src/src/cowrie/commands/dpkg.py
+  /Cowrie/cowrie-src/src/cowrie/commands/journalctl.py
+
+Converters:
+  /Reconfigurator/profile_converter.py
+  /Blue_Lagoon/compose_generator.py
+
+================================================================================
+TEST SCENARIOS
+================================================================================
+
+When hop4 is ready, attacker should be able to:
+
+1. SSH to monitoring server
+2. Discover Grafana running on port 3000
+3. Find Prometheus on port 9090
+4. Query Grafana API endpoints
+5. Query Prometheus API endpoints
+6. Extract credentials from config files:
+   - Admin password from /etc/grafana/grafana.ini
+   - DB password from /etc/grafana/grafana.ini
+   - SMTP password from /etc/grafana/grafana.ini
+   - Prometheus auth from /opt/prometheus/prometheus.yml
+   - Slack webhook from /etc/alertmanager/alertmanager.yml
+7. Discover SSH config showing other monitored hosts
+8. Identify remote targets in prometheus.yml
+9. Attempt to pivot to other hops using credentials
+10. Find API tokens in /home/sysops/.grafana_api_token
+
+================================================================================

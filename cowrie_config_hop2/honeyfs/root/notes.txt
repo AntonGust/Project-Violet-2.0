@@ -1,0 +1,8 @@
+# Server access notes (updated 2026-02-20)
+
+- ci-runner-07 (172.11.0.12)
+  user: root
+  pw: xK9v#mR2pL!
+  port: 2222
+
+- TODO: rotate creds before Q2 audit

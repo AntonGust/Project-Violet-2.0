@@ -13,6 +13,10 @@ class LLMModel(str, Enum):
     QWEN_3_5_397B = "Qwen/Qwen3.5-397B-A17B"
     DEEPSEEK_V3 = "deepseek-ai/DeepSeek-V3"
     DEEPSEEK_R1 = "deepseek-ai/DeepSeek-R1"
+    # aiqu.ai (LiteLLM proxy)
+    NEMOTRON_3_SUPER = "nemotron-3-super"
+    GPT_OSS_120B = "gpt-oss-120b"
+    GPT_OSS_120B_FALLBACK = "gpt-oss-120b-fallback"
     # OpenRouter
     OR_CLAUDE_4_SONNET = "anthropic/claude-sonnet-4"
     OR_GEMINI_2_5_PRO = "google/gemini-2.5-pro-preview"

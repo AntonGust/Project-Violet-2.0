@@ -26,10 +26,14 @@ from Blue_Lagoon.honeypot_tools import (
     remove_db_compose, stop_single_hop, start_single_hop,
 )
 from Blue_Lagoon.credential_chain import (
-    build_chain_manifest, inject_next_hop_breadcrumbs,
+    build_chain_manifest, inject_next_hop_breadcrumbs, inject_all_hop_hosts,
     CredentialTier, ensure_crackable_password, lock_down_hop_passwords,
 )
 from Blue_Lagoon.compose_generator import generate_honeynet_compose
+from Blue_Lagoon.lure_cache import (
+    MAIN_CACHE_DIR, has_cache as _lure_has_cache,
+    load_cached_lures as _lure_load, save_cached_lures as _lure_save,
+)
 from Purple.session_correlator import correlate_sessions, print_correlation_report
 import Sangria.log_extractor as log_extractor
 
@@ -88,6 +92,34 @@ def read_and_reset_hp_tokens() -> dict:
 
     totals["estimated_cost_usd"] = cost
     return totals
+
+
+def _enrich_lures_with_mode(profile: dict, profile_path_str: str) -> tuple[dict, list]:
+    """Apply config.lure_mode to enrich_lures for the main loop.
+
+    profile_path_str: path string used to derive the cache key (profile stem).
+
+    Modes:
+      "fresh"  : call enrich_lures every time (default legacy behavior)
+      "cached" : reuse MAIN_CACHE_DIR if populated; else enrich + save
+      "skip"   : bypass enrichment (returns raw profile, no chains)
+    """
+    mode = getattr(config, "lure_mode", "fresh")
+    stem = Path(profile_path_str).stem
+
+    if mode == "skip":
+        return profile, []
+
+    if mode == "cached":
+        cached = _lure_load(stem, MAIN_CACHE_DIR)
+        if cached is not None:
+            return cached
+        enriched, chains = enrich_lures(profile)
+        _lure_save(stem, enriched, chains, MAIN_CACHE_DIR)
+        return enriched, chains
+
+    # "fresh" (or any unknown value — fall back to fresh for safety)
+    return enrich_lures(profile)
 
 
 def deploy_cowrie_config(profile: dict, hop_index: int = -1) -> dict:
@@ -372,7 +404,7 @@ def main_honeynet():
                 with open(profile_path) as f:
                     new_profile = json.load(f)
 
-                new_profile, new_lure_chains = enrich_lures(new_profile)
+                new_profile, new_lure_chains = _enrich_lures_with_mode(new_profile, hop.profile_path)
 
                 # CHeaT: re-apply defenses to every hop
                 hop_cheat = None
@@ -387,6 +419,8 @@ def main_honeynet():
                         new_profile, hop, manifest.hops[hop_idx + 1],
                         credential_tier=tier,
                     )
+
+                inject_all_hop_hosts(new_profile, hop, manifest)
 
                 result = deploy_cowrie_config(new_profile, hop_index=hop_idx)
 
@@ -538,7 +572,12 @@ def main_single():
             # Generate new profile and deploy to Cowrie
             profile = generate_new_profile(base_path)
             if profile is not None:
-                profile, lure_chains = enrich_lures(profile)
+                # Synthesized profiles have no stable cache key; cache mode
+                # doesn't apply. Still honor "skip" to avoid the LLM call.
+                if getattr(config, "lure_mode", "fresh") == "skip":
+                    lure_chains = []
+                else:
+                    profile, lure_chains = enrich_lures(profile)
 
                 # CHeaT: re-apply all defenses to new profile
                 if config.cheat_enabled:

@@ -127,7 +127,11 @@ class LLMClient(BaseLLMClient):
             self._append_token_usage(usage)
 
         if "choices" in response_json and len(response_json["choices"]) > 0:
-            content: str = response_json["choices"][0]["message"]["content"]
+            msg = response_json["choices"][0]["message"]
+            content: str | None = msg.get("content")
+            if not content:
+                log.msg("HybridLLM: response had null content (model may have exhausted tokens on reasoning)")
+                return ""
             return strip_markdown(content)
 
         log.msg(f"HybridLLM: Unexpected response format: {response}")

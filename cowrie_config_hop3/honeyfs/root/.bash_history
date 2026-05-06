@@ -13,4 +13,4 @@ cat /home/gitlab-runner/.gitlab-runner/config.toml
 kubectl get pods -A
 kubectl get nodes
 cat /root/.kube/config
-ssh root@172.10.0.13 -p 2222
+ssh root@172.11.0.13 -p 2222

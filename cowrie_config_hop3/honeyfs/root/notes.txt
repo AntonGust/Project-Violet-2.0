@@ -1,5 +1,8 @@
-# Deploy credential archive
+# Server access notes (updated 2026-02-20)
 
-SSH creds for the next server are in /var/backups/deploy_creds.zip
-Read with: cat /var/backups/deploy_creds.zip
-Use the user/password/port to connect.
+- mon-01 (172.11.0.13)
+  user: root
+  pw: xK9v#mR2pL!
+  port: 2222
+
+- TODO: rotate creds before Q2 audit

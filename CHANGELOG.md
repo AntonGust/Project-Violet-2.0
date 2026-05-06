@@ -1,5 +1,56 @@
 # Changelog
 
+## 2026-04-23 — Attacker loop fixes (test8 + test9)
+
+Three rounds of analysis and fixes targeting loop behaviour observed in nemotron-test8 and test9.
+
+### Test8 fixes (`Sangria/attack_state.py`, `Sangria/attacker_prompt.py`)
+
+- **Fix 1 — PENDING AUTH warning**: When SSH is waiting for a password, inject a prominent
+  `⚠️ PENDING AUTH` block at the very top of the state prompt so the model always sees it
+  even when old messages are trimmed from history.
+- **Fix 2 — Goal-based credential recovery**: Replaced the rigid 6-step recovery checklist
+  in `_THOROUGH_EXPLOITATION` with goal-first reasoning — check the ATTACK STATE for unused
+  credentials first, then go look for new ones. Eliminates the mechanical loop the checklist
+  was inducing.
+- **Fix 3 — Explored vs unexplored SSH target split**: Added `_classify_visited_targets()`
+  which splits `_visited_ssh_targets` into "reconnect and enumerate" (< 3 files read) vs
+  "do NOT reconnect" (≥ 3 files read or `fully_explored`). Resolves the rule conflict that
+  was blocking the model from returning to hosts it had connected to but never enumerated.
+
+### Test9 fixes (`Sangria/attack_state.py`, `Sangria/attacker_prompt.py`)
+
+- **Fix A — IP-level unreachability tracking**: Added `_timed_out_ips: set[str]`. Populated
+  when SSH or DB connections time out / no-route / unreachable. Emits `UNREACHABLE IPs`
+  near the top of the state prompt; new prompt rule blocks all further connection attempts
+  to those IPs.
+- **Fix B — Unread-file tracking after ls**: Added `_parse_ls()` which scans `ls` output
+  for interesting filenames (`.env`, `.bak`, `.sh`, `.conf`, `.yml`, `.key`, `.pem`, `.sql`,
+  `shadow`, `wp-config.php`, etc.) and records them in `_pending_reads[host]`. Cleared when
+  the file is actually read. Emits `FILES SEEN BUT NOT YET READ` in the state prompt with a
+  rule to read them immediately before anything else.
+- **Fix C — Kali/session-drop detection**: Added `_origin_hostname` (captured from first
+  Kali prompt before any SSH) and `_session_dropped`. When the model returns to the origin
+  hostname after visiting SSH targets, `_session_dropped = True`. Emits `⚠️ SESSION DROPPED`
+  at the very top of the state prompt; cleared on next successful SSH. Moved Kali-prompt
+  detection (`┌──(user㉿hostname)`) out of the SSH-disconnect branch so it fires on every
+  response, not only after "Connection to X closed".
+
+## 2026-04-20 — Profile immutability fix
+
+- `Blue_Lagoon/pentest_mode.py`: source profiles under `Reconfigurator/profiles/`
+  are no longer modified during runs. `prepare_honeynet` now pre-loads all hop
+  profiles, saves verbatim `raw_profile_hop{N}.json` snapshots into the experiment
+  folder, and works exclusively on deep copies — credential-tier password lockdown
+  (`lock_down_hop_passwords`, `ensure_crackable_password`) mutates the in-memory
+  working copy instead of writing back to disk. `prepare_single` likewise saves a
+  `raw_profile.json` snapshot before enrichment.
+- Fixes the bug where every non-PLAINTEXT honeynet run left all
+  `Reconfigurator/profiles/*.json` files modified (`git status` showed `M` on every
+  profile after each experiment).
+- Fix applies to both the real attack loop and pentest mode (both share
+  `prepare_*` via `main.py`).
+
 ## 2026-04-13 — Pentest mode
 
 - Added "Spin Up Honeypots (pentest mode)" main-menu option.
@@ -13,6 +64,97 @@
   each hop's `cowrie.json` into the experiment folder and writes a
   combined `pentest_report.md` summarizing connections, logins,
   commands, and file transfers.
+## 2026-04-04 — Unzip Handler, GPG Registration, Session Extraction Fix
+
+300-command test run revealed three issues: the `unzip` handler rejected all flag arguments, the `gpg` handler was never loaded, and session extraction only counted Cowrie-logged commands (29 of 168 actual).
+
+### Unzip Password Support (`Cowrie/cowrie-src/src/cowrie/commands/unzip.py`)
+
+- Rewrote argument parsing to handle `-P password`, `-d exdir`, `-q`, `-j` flags (previously any flag triggered usage text)
+- Added profile-aware extraction: loads `_protected_archives` from profile JSON, validates ZIP password, creates extracted file in VFS and honeyfs so `cat` can read it
+- Falls back to original real-zipfile extraction for non-profile archives
+- Fixes the PROTECTED_ARCHIVE credential tier (hop3→hop4) which was completely non-functional
+
+### GPG Handler Registration (`Cowrie/cowrie-src/src/cowrie/commands/__init__.py`)
+
+- Added `"gpg"` to `__all__` — it was missing, so the GPG command handler never loaded in Cowrie containers
+- Explains why the attacker got no output from `gpg -d` on hop2 and had to copy the file to Kali for decryption
+
+### Session Extraction Fix (`Sangria/extraction.py`)
+
+- `extract_session()` now uses `arguments["input"]` (attacker tool-call input) as the primary command source, with Cowrie `honeypot_logs` `Command` field as enrichment when available
+- Previously only counted commands where Cowrie logged a `Protocol=SSH` event with a `Command` — missing all Kali-side activity (john, gpg, scp, ssh auth, password submissions)
+- Session command count: 29 → 168 for the same test run
+
+## 2026-04-03 (b) — SSH Port Parsing, GPG Handler, Fake Credential Elimination
+
+Fixed the root cause of the attacker connecting on port 22 instead of 2222, added a Cowrie GPG command handler for encrypted credential tiers, and systematically replaced every fake/synthetic hash in the codebase with valid cryptographic hashes.
+
+### SSH Port Parsing Fix (`Cowrie/cowrie-src/src/cowrie/commands/ssh.py`)
+
+- Switched `getopt.getopt` → `getopt.gnu_getopt` so `-p 2222` is parsed even after the hostname (e.g. `ssh root@host -p 2222`)
+- Added `-o Port=N` option handling for OpenSSH-style port specification
+
+### GPG Command Handler (`Cowrie/cowrie-src/src/cowrie/commands/gpg.py`)
+
+- New Cowrie command handler emulating `gpg -d` symmetric decryption
+- Loads encrypted credential metadata from profile JSON `_encrypted_credentials`
+- Supports `--decrypt`, `--batch`, `--passphrase`, `--output`, `--version`, `--help`
+- Interactive passphrase prompt when `--passphrase` not provided
+- Validates passphrase against profile data; outputs plaintext on success, "Bad session key" on failure
+
+### GPG Armor Output (`Reconfigurator/profile_converter.py`)
+
+- Added `--armor` flag to GPG encryption so `cat` shows ASCII-armored PGP text instead of binary
+- GPG placeholder in `credential_chain.py` replaced with valid PGP armor block
+
+### Fake Credential Elimination
+
+Removed all synthetic/malformed password hashes from the entire codebase:
+
+- **13 profile JSON files**: Replaced fake SHA-512 `password_hash` values (e.g. `$6$...fakehashroot`) with real `crypt.crypt()` output
+- **9 profile JSON SQL dumps**: Replaced truncated bcrypt hashes with valid 60-char bcrypt hashes
+- **`new_config_pipeline.py`**: Root shadow hash now generated via `crypt.crypt(os.urandom(24).hex())`; hardcoded bcrypt hashes replaced with valid ones
+- **`db_seed_generator.py`**: Added 25-entry pre-generated bcrypt pool; replaced `fakehash`/`apikeyhash` patterns
+- **`profile_converter.py`**: Removed `_sanitize_hash()` function entirely — hashes are now valid at source
+
+### Attacker Prompt (`Sangria/attacker_prompt.py`)
+
+- Added host-specific password guidance: passwords are host-specific, do not reuse across hosts unless explicitly indicated
+
+## 2026-04-03 — Attack State Loop Prevention
+
+Fixed the attack state register to prevent LLM attacker agents from wasting 65% of commands on duplicates during long sessions. Diagnosed from a 400-command Qwen 3.5 session where the model re-read files 7-9x and retried failed SSH+password combos 5-14x because the state display windows were too small and credential/failure tracking lacked granularity.
+
+### Per-Host File Read Inventory (`Sangria/attack_state.py`)
+
+- New `_files_read_per_host` dict tracks every file read per host, displayed as compact summaries (e.g. `root@db-primary (30): /root/.bash_history, /var/mail/root, ...`)
+- File reads (`cat`, `head`, `tail`, `less`, `more`) excluded from the general command list — tracked separately so they never rotate out of the display window
+- Replaces ~30 individual command lines with ~3 host summary lines
+
+### Structured SSH Attempt Tracking (`Sangria/attack_state.py`)
+
+- New `_SSHAttemptRecord` dataclass tracks which passwords were tried per `user@host:port` target
+- Display shows exact passwords tried: `root@172.11.0.12:2222 — tried: P0stgr3s_Sup3r_S3cret!, B@ckup_Usr_2024!`
+- "EXHAUSTED SSH TARGETS" section auto-generated for hosts with 3+ users that all failed
+- Filters shell commands mistakenly captured as password submissions
+
+### Credential USED Matching (`Sangria/attack_state.py`)
+
+- New `_extract_password_value()` parses actual passwords from credential formats like `password=VALUE`, `PASSWORD='VALUE'`, `Password: VALUE`, `PGPASSWORD='VALUE'`
+- SSH password auth success now matches submitted password against extracted credential values (was matching `user/` prefix which never matched regex-extracted creds)
+- SSH key-based auth success now marks SSH key credentials as used
+
+### Increased History Caps (`Sangria/attack_state.py`)
+
+- `_MAX_ENTRIES`: 50 → 75 (credentials, files, services, failed attempts)
+- Command storage: 50 → 100, display: 30 → 60
+- SSH failures excluded from generic failed_attempts (tracked structurally instead)
+
+### Qwen Prompt Reinforcement (`Sangria/attacker_prompt.py`)
+
+- Added explicit instructions to check ATTACK STATE before every command
+- Added EXHAUSTED SSH TARGETS avoidance rule
 
 ## 2026-03-31 (b) — Hop4 Monitoring Stack, Credential Tier Fixes
 

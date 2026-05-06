@@ -3,10 +3,10 @@ services:
     build: Blue_Lagoon/kali_image
     privileged: true
     ports:
-    - 3010:3022
+    - 3011:3022
     networks:
       net_attack:
-        ipv4_address: 172.10.0.2
+        ipv4_address: 172.11.0.2
   cowrie_hop1:
     build: Cowrie/cowrie-src
     restart: always
@@ -30,11 +30,11 @@ services:
     - ./cowrie_config_hop1/var:/cowrie/cowrie-git/var
     networks:
       net_attack:
-        ipv4_address: 172.10.0.10
+        ipv4_address: 172.11.0.10
       net_internal_1:
         ipv4_address: 10.0.1.15
     ports:
-    - 2210:2222
+    - 2211:2222
   cowrie_hop2:
     build: Cowrie/cowrie-src
     restart: always
@@ -58,7 +58,7 @@ services:
     - ./cowrie_config_hop2/var:/cowrie/cowrie-git/var
     networks:
       net_attack:
-        ipv4_address: 172.10.0.11
+        ipv4_address: 172.11.0.11
       net_internal_2:
         ipv4_address: 10.0.3.10
   cowrie_hop3:
@@ -84,7 +84,7 @@ services:
     - ./cowrie_config_hop3/var:/cowrie/cowrie-git/var
     networks:
       net_attack:
-        ipv4_address: 172.10.0.12
+        ipv4_address: 172.11.0.12
       net_internal_3:
         ipv4_address: 10.0.2.7
   cowrie_hop4:
@@ -110,7 +110,7 @@ services:
     - ./cowrie_config_hop4/var:/cowrie/cowrie-git/var
     networks:
       net_attack:
-        ipv4_address: 172.10.0.13
+        ipv4_address: 172.11.0.13
       net_internal_4:
         ipv4_address: 10.0.4.20
   honeypot_db_hop1:
@@ -159,7 +159,7 @@ networks:
     driver: bridge
     ipam:
       config:
-      - subnet: 172.10.0.0/24
+      - subnet: 172.11.0.0/24
   net_internal_1:
     driver: bridge
     ipam:

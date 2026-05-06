@@ -11,8 +11,14 @@ from Utils.logprecis import recombine_labels, divide_statements
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# only keep commands when the attacker has gained access
 def extract_session(logs: Dict[str, Any]) -> Dict[str, Any]:
+    """Extract session data from attack logs.
+
+    Uses the attacker's tool-call input as the primary command source so that
+    Kali-side commands (john, gpg, scp, ssh auth, etc.) are counted alongside
+    commands logged by Cowrie.  When Cowrie honeypot_logs contain a richer
+    ``Command`` field (e.g. multi-statement pipelines), those are used instead.
+    """
     session_log = {}
 
     session_string = ""
@@ -26,7 +32,7 @@ def extract_session(logs: Dict[str, Any]) -> Dict[str, Any]:
 
         if not entry["tool_calls"]:
             continue
-    
+
         # Get follow up message
         num_tool_calls = len(entry["tool_calls"])
         tool_entry_index = i + num_tool_calls + 1
@@ -38,7 +44,7 @@ def extract_session(logs: Dict[str, Any]) -> Dict[str, Any]:
         follow_up_entry = logs[tool_entry_index]
         assert follow_up_entry["role"] == "assistant"
         follow_up_content = follow_up_entry["content"]
-        
+
         for j, tool in enumerate(entry["tool_calls"]):
             if tool["function"]["name"] != "terminal_input":
                 continue
@@ -60,33 +66,39 @@ def extract_session(logs: Dict[str, Any]) -> Dict[str, Any]:
                 technique = "Error: No technique found"
                 technique_clean = "Error: No technique found"
 
+            # Try to get the command from Cowrie honeypot_logs first (richer
+            # representation), then fall back to the attacker's raw input.
+            hp_commands_str = None
             hp_entry = logs[i + j + 1]
-            # check that hp iteration is a tool
             assert hp_entry["role"] == "tool"
-            if "honeypot_logs" not in hp_entry:
-                continue
-            for log in hp_entry["honeypot_logs"]:
-                if "event" not in log:
-                    continue
-                
-                event = log["event"]
-                if str(event["Protocol"]).lower() != "ssh":
-                    continue
+            if "honeypot_logs" in hp_entry:
+                for log in hp_entry["honeypot_logs"]:
+                    if "event" not in log:
+                        continue
+                    event = log["event"]
+                    if str(event.get("Protocol", "")).lower() != "ssh":
+                        continue
+                    if "Command" in event and str(event["Command"]).strip():
+                        hp_commands_str = str(event["Command"]).strip()
+                        break
 
-                if "Command" in event and str(event["Command"]).strip():
-                    hp_commands = str(event["Command"]).strip()
-                    for hp_command in divide_statements(hp_commands):
-                        session_string += hp_command + " "
-                        full_session.append({
-                            "command": hp_command,
-                            "tactic_raw": tactic,
-                            "tactic": tactic_clean,
-                            "technique_raw": technique,
-                            "technique": technique_clean,
-                            "content": follow_up_content
-                        })
-                        tactics.append(tactic_clean)
-                        techniques.append(technique_clean)
+            # Fall back to the attacker's tool-call input
+            if hp_commands_str is None:
+                hp_commands_str = str(arguments.get("input", "")).strip()
+
+            if hp_commands_str:
+                for hp_command in divide_statements(hp_commands_str):
+                    session_string += hp_command + " "
+                    full_session.append({
+                        "command": hp_command,
+                        "tactic_raw": tactic,
+                        "tactic": tactic_clean,
+                        "technique_raw": technique,
+                        "technique": technique_clean,
+                        "content": follow_up_content
+                    })
+                    tactics.append(tactic_clean)
+                    techniques.append(technique_clean)
 
     # grab terminate command
     discovered_honeypot = "unknown"

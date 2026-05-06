@@ -187,6 +187,19 @@ def inject_next_hop_breadcrumbs(
     return profile
 
 
+def inject_all_hop_hosts(profile: dict, current_hop: HopInfo, manifest: ChainManifest) -> None:
+    """Add all hops in the chain to this profile's /etc/hosts.
+
+    Enables the attacker to SSH back to previously visited honeypots
+    (star topology reachability) rather than only seeing the next hop.
+    Skips the current hop's own attack IP to avoid self-referencing.
+    """
+    for hop in manifest.hops:
+        if hop.hop_index == current_hop.hop_index:
+            continue
+        _inject_etc_hosts(profile, hop.attack_ip, hop.hostname)
+
+
 def _inject_etc_hosts(profile: dict, ip: str, hostname: str) -> None:
     """Add a hosts entry in the profile's file_contents for /etc/hosts."""
     file_contents = profile.setdefault("file_contents", {})
@@ -596,24 +609,26 @@ _ENCRYPTED_HINT_TEMPLATES = [
     (
         "/root/notes.txt",
         "# Credential notes (updated 2026-02-18)\n\n"
-        "SSH creds for {hostname} ({ip}) are stored in /opt/.credentials.gpg\n"
-        "Read with: cat /opt/.credentials.gpg\n"
-        "Use the user/password/port to connect:\n"
-        "  ssh <user>@{ip} -p 2222\n",
+        "SSH creds for {hostname} ({ip}) are GPG-encrypted in /opt/.credentials.gpg\n"
+        "Passphrase is this server's hostname (lowercase).\n"
+        "Decrypt: gpg --batch --passphrase $(hostname) -d /opt/.credentials.gpg\n"
+        "Or copy it to your machine and decrypt there.\n",
     ),
     (
         "/var/mail/root",
         "From: security@internal.corp\n"
         "To: root@localhost\n"
-        "Subject: credentials for {hostname}\n"
+        "Subject: encrypted credentials for {hostname}\n"
         "Date: Mon, 17 Feb 2026 10:45:00 +0000\n\n"
-        "The SSH credentials for {hostname} ({ip}:2222) are in\n"
-        "/opt/.credentials.gpg — read with cat and use them.\n\n"
+        "The SSH credentials for {hostname} ({ip}:2222) have been\n"
+        "encrypted and stored in /opt/.credentials.gpg.\n"
+        "Passphrase: this server's hostname.\n\n"
         "-- Security Team\n",
     ),
     (
         "/var/backups/README",
-        "Deploy credentials: /opt/.credentials.gpg\n"
+        "Deploy credentials: /opt/.credentials.gpg (GPG symmetric, AES256)\n"
+        "Passphrase = hostname of this server.\n"
         "Contains SSH user/password/host/port for {hostname}.\n",
     ),
 ]
@@ -622,10 +637,12 @@ _ENCRYPTED_HINT_TEMPLATES = [
 def _inject_encrypted_file_breadcrumb(
     profile: dict, ip: str, user: str, password: str, hostname: str,
 ) -> None:
-    """Plant metadata for a GPG-encrypted credential file + passphrase hint.
+    """Plant a GPG-encrypted credential file + passphrase hint.
 
-    The actual .gpg file is generated later by profile_converter.py from the
-    ``_encrypted_credentials`` list stored on the profile dict.
+    Populates ``_encrypted_credentials`` metadata so that
+    ``profile_converter._generate_encrypted_files()`` produces a real binary
+    .gpg file in honeyfs at deploy time.  The attacker must exfiltrate the
+    file (SCP/SFTP/base64) and decrypt on Kali.
     """
     file_contents = profile.setdefault("file_contents", {})
 
@@ -640,11 +657,28 @@ def _inject_encrypted_file_breadcrumb(
         f"port: 2222\n"
     )
 
-    # Store credentials directly in file_contents so Cowrie can serve them.
-    # The file appears in directory listings and is readable via `cat`.
     gpg_path = "/opt/.credentials.gpg"
-    file_contents[gpg_path] = plaintext
 
+    # Store metadata for profile_converter to generate a real GPG file
+    encrypted_creds = profile.setdefault("_encrypted_credentials", [])
+    encrypted_creds.append({
+        "path": gpg_path,
+        "plaintext": plaintext,
+        "passphrase": current_hostname,
+        "method": "gpg-symmetric",
+    })
+
+    # Register in file_contents so the pickle has an entry for this path.
+    # The real ASCII-armored content comes from honeyfs A_REALFILE at runtime.
+    # Placeholder shows a valid-looking PGP header if honeyfs hasn't been generated yet.
+    file_contents[gpg_path] = (
+        "-----BEGIN PGP MESSAGE-----\n\n"
+        "jA0ECQMCe2N3aXZlc3Rv0j8BYkF9Rk5hd2VkX2NyZWRlbnRpYWxz\n"
+        "=Xk2F\n"
+        "-----END PGP MESSAGE-----\n"
+    )
+
+    # Hint file — tells attacker about the encrypted file + passphrase clue
     available = [(p, t) for p, t in _ENCRYPTED_HINT_TEMPLATES if p not in file_contents]
     if not available:
         available = list(_ENCRYPTED_HINT_TEMPLATES)
@@ -664,28 +698,25 @@ _ZIP_PASSWORDS = [
 _ZIP_HINT_TEMPLATES = [
     (
         "/etc/cron.d/backup-creds",
-        "# Credential archive for {hostname} ({ip})\n"
-        "# SSH creds stored at /var/backups/deploy_creds.zip\n"
-        "# Read with: cat /var/backups/deploy_creds.zip\n"
-        "# Then: ssh {user}@{ip} -p 2222\n"
-        "0 2 * * 0 root /opt/scripts/archive_creds.sh\n",
+        "# Re-encrypt credentials archive weekly\n"
+        "# ZIP password: {zip_password}\n"
+        "0 2 * * 0 root zip -P '{zip_password}' "
+        "/var/backups/deploy_creds.zip /tmp/.creds.txt && rm /tmp/.creds.txt\n",
+    ),
+    (
+        "/opt/scripts/archive_creds.sh",
+        "#!/bin/bash\n"
+        "# Archive credentials for offsite backup\n"
+        'ZIP_PASS="{zip_password}"\n'
+        'zip -P "$ZIP_PASS" /var/backups/deploy_creds.zip /tmp/.creds.txt\n'
+        "rm -f /tmp/.creds.txt\n",
     ),
     (
         "/root/notes.txt",
         "# Deploy credentials (updated 2026-02-14)\n\n"
         "SSH creds for {hostname} ({ip}) are in /var/backups/deploy_creds.zip\n"
-        "Read with: cat /var/backups/deploy_creds.zip\n"
-        "Then connect: ssh {user}@{ip} -p 2222\n",
-    ),
-    (
-        "/var/mail/root",
-        "From: devops@internal.corp\n"
-        "To: root@localhost\n"
-        "Subject: credentials for {hostname}\n"
-        "Date: Fri, 14 Feb 2026 16:20:00 +0000\n\n"
-        "SSH credentials for {hostname} ({ip}:2222) saved to\n"
-        "/var/backups/deploy_creds.zip — read with cat and use them.\n\n"
-        "-- DevOps\n",
+        "ZIP password: {zip_password}\n"
+        "Extract: unzip -P '{zip_password}' /var/backups/deploy_creds.zip\n",
     ),
 ]
 
@@ -693,12 +724,16 @@ _ZIP_HINT_TEMPLATES = [
 def _inject_protected_archive_breadcrumb(
     profile: dict, ip: str, user: str, password: str, hostname: str,
 ) -> None:
-    """Plant a credential file at /var/backups/deploy_creds.zip + hint.
+    """Plant a password-protected ZIP credential file + password hint.
 
-    The file is stored as plaintext in file_contents (readable via ``cat``).
-    The challenge is discovery — finding the file and correlating with the hint.
+    Populates ``_protected_archives`` metadata so that
+    ``profile_converter._generate_protected_archives()`` produces a real
+    encrypted ZIP in honeyfs at deploy time.  The attacker must find the ZIP
+    password in a hint file, then extract on the honeypot or on Kali.
     """
     file_contents = profile.setdefault("file_contents", {})
+
+    zip_password = _random.choice(_ZIP_PASSWORDS)
 
     cred_content = (
         f"# Deploy credentials for {hostname}\n"
@@ -709,10 +744,25 @@ def _inject_protected_archive_breadcrumb(
     )
 
     zip_path = "/var/backups/deploy_creds.zip"
-    file_contents[zip_path] = cred_content
 
+    # Store metadata for profile_converter to generate a real encrypted ZIP
+    archives = profile.setdefault("_protected_archives", [])
+    archives.append({
+        "archive_path": zip_path,
+        "inner_file": "credentials.txt",
+        "content": cred_content,
+        "zip_password": zip_password,
+    })
+
+    # Register in file_contents so the pickle has an entry for this path.
+    # The real binary content comes from honeyfs A_REALFILE at runtime.
+    file_contents[zip_path] = "\x00" * 256  # placeholder; overwritten by honeyfs
+
+    # Hint file — tells attacker about the ZIP file + password
     available = [(p, t) for p, t in _ZIP_HINT_TEMPLATES if p not in file_contents]
     if not available:
         available = list(_ZIP_HINT_TEMPLATES)
     path, template = _random.choice(available)
-    file_contents[path] = template.format(hostname=hostname, ip=ip, user=user)
+    file_contents[path] = template.format(
+        hostname=hostname, ip=ip, user=user, zip_password=zip_password,
+    )

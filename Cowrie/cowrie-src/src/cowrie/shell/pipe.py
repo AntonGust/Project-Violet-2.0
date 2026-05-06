@@ -15,6 +15,9 @@ from twisted.python import failure, log
 from cowrie.core.config import CowrieConfig
 from cowrie.shell import fs
 
+# Maximum bytes of command output to log per command
+_OUTPUT_LOG_MAX = 4096
+
 # FD target type constants
 FD_STDIN = "stdin"
 FD_TERMINAL = "terminal"
@@ -61,6 +64,8 @@ class PipeProtocol:
             else False
         )
         self.has_redirections = bool(self.redirections)
+        # Accumulate terminal output for cowrie.command.output logging
+        self._terminal_output = b""
 
     def _setup_redirections(self) -> None:
         """Process redirection operations to build the FD table."""
@@ -261,6 +266,19 @@ class PipeProtocol:
         """
         Called from HoneyPotBaseProtocol.call_command() to run a next command in the chain
         """
+        # Log command output for cowrie.command.output
+        if self._terminal_output and self.cmd is not None:
+            cmd_name = getattr(self.cmd, "__name__", str(self.cmd))
+            cmd_input = cmd_name + (" " + " ".join(self.cmdargs) if self.cmdargs else "")
+            output_str = self._terminal_output.decode("utf-8", errors="replace").rstrip("\n")
+            if output_str:
+                log.msg(
+                    eventid="cowrie.command.output",
+                    input=cmd_input,
+                    output=output_str,
+                    source="builtin",
+                    format="OUTPUT (%(source)s): %(input)s -> %(output)s",
+                )
 
         if self.next_command:
             npcmd = self.next_command.cmd
@@ -291,6 +309,8 @@ class PipeProtocol:
     def _write_to_terminal(self, data: bytes) -> None:
         if self.protocol is not None and self.protocol.terminal is not None:
             self.protocol.terminal.write(data)
+            if len(self._terminal_output) < _OUTPUT_LOG_MAX:
+                self._terminal_output += data[:_OUTPUT_LOG_MAX - len(self._terminal_output)]
         else:
             log.msg("Connection was probably lost. Could not write to terminal")
 

@@ -16,6 +16,10 @@ import re
 import os
 import json
 from pathlib import Path
+
+import config
+os.environ["RUNID"] = config.run_id
+
 from Sangria.model import LLMModel, ReconfigCriteria
 from Sangria.extraction import extract_session, extract_everything_session
 from Utils.jsun import load_json, save_json_to_file, append_json_to_file
@@ -34,6 +38,7 @@ MENU_STYLE = questionary.Style([
 _PROVIDER_URLS = {
     "openai": "(default OpenAI endpoint)",
     "togetherai": "https://api.together.xyz/v1",
+    "aiqu": "https://llm.aiqu.ai/v1",
     "ollama": "http://localhost:11434/v1",
     "vllm": "http://localhost:8000/v1",
     "lmstudio": "http://localhost:1234/v1",
@@ -266,6 +271,7 @@ def show_settings_menu():
             choices=[
                 "View Current Settings",
                 "Honeypot Profile",
+                "Lure Enrichment",
                 "Models & Providers",
                 "Session Parameters",
                 "Reconfiguration",
@@ -282,6 +288,8 @@ def show_settings_menu():
             view_current_settings()
         elif choice == "Honeypot Profile":
             settings_profile()
+        elif choice == "Lure Enrichment":
+            settings_lure_mode()
         elif choice == "Models & Providers":
             settings_models()
         elif choice == "Session Parameters":
@@ -316,7 +324,7 @@ def view_current_settings():
     print(f"  Provider                : {config.llm_provider}")
     base_url_display = config.llm_base_url or _PROVIDER_URLS.get(config.llm_provider, "")
     print(f"  Base URL                : {base_url_display}")
-    _env_key = {"togetherai": "TOGETHER_AI_SECRET_KEY"}.get(config.llm_provider, "OPENAI_API_KEY")
+    _env_key = {"togetherai": "TOGETHER_AI_SECRET_KEY", "aiqu": "AIQU_API_KEY"}.get(config.llm_provider, "OPENAI_API_KEY")
     print(f"  API Key                 : {'(custom)' if config.llm_api_key else f'({_env_key} env var)'}")
 
     print("\nModels:")
@@ -334,6 +342,7 @@ def view_current_settings():
     print("\nHoneypot Profile:")
     print(f"  Initial Profile         : {config.initial_profile}")
     print(f"  Novelty Threshold       : {config.profile_novelty_threshold}")
+    print(f"  Lure Enrichment         : {getattr(config, 'lure_mode', 'fresh')}")
 
     print("\nSession Parameters:")
     print(f"  Number of Sessions      : {config.num_of_sessions}")
@@ -403,6 +412,67 @@ def settings_profile():
         elif choice == "Preview Current Profile":
             preview_profile(PROJECT_ROOT / config.initial_profile)
         elif choice == "Back to Settings":
+            break
+
+
+def settings_lure_mode():
+    """Configure how enrich_lures behaves during the main experiment loop."""
+    import config
+    from Blue_Lagoon.lure_cache import MAIN_CACHE_DIR, clear_cache
+
+    while True:
+        current = getattr(config, "lure_mode", "fresh")
+        cached_files = list(MAIN_CACHE_DIR.glob("*.enriched.json")) if MAIN_CACHE_DIR.exists() else []
+
+        print(f"\n--- Lure Enrichment (current: {current}) ---\n")
+        print("  fresh   : call the LLM every run (non-deterministic, default)")
+        print("  cached  : reuse the cached enriched profile if one exists,")
+        print("            otherwise enrich once and save it for future runs")
+        print("  skip    : bypass enrich_lures entirely (raw profile)")
+        print(f"\n  Cache dir: {MAIN_CACHE_DIR.relative_to(PROJECT_ROOT)}/")
+        print(f"  Cached profiles: {len(cached_files)}")
+        if cached_files:
+            for p in cached_files[:10]:
+                print(f"    - {p.stem.removesuffix('.enriched')}")
+            if len(cached_files) > 10:
+                print(f"    ... ({len(cached_files) - 10} more)")
+        print()
+
+        choice = questionary.select(
+            "Lure enrichment options:",
+            choices=[
+                questionary.Choice(title="Set mode: fresh (LLM every run)", value="set_fresh"),
+                questionary.Choice(title="Set mode: cached (reuse saved lures)", value="set_cached"),
+                questionary.Choice(title="Set mode: skip (no enrichment)", value="set_skip"),
+                questionary.Choice(title="Clear main lure cache", value="clear"),
+                questionary.Choice(title="Back to Settings", value="back"),
+            ],
+            style=MENU_STYLE,
+        ).ask()
+
+        if choice == "set_fresh":
+            apply_partial_config({"lure_mode": "fresh"})
+            config.lure_mode = "fresh"
+            print("\n  Lure mode set to 'fresh'.\n")
+        elif choice == "set_cached":
+            apply_partial_config({"lure_mode": "cached"})
+            config.lure_mode = "cached"
+            print("\n  Lure mode set to 'cached'.\n")
+        elif choice == "set_skip":
+            apply_partial_config({"lure_mode": "skip"})
+            config.lure_mode = "skip"
+            print("\n  Lure mode set to 'skip'.\n")
+        elif choice == "clear":
+            if not cached_files:
+                print("\n  Cache is already empty.\n")
+                continue
+            if questionary.confirm(
+                f"Delete {len(cached_files)} cached profile(s)?",
+                default=False, style=MENU_STYLE,
+            ).ask():
+                deleted = clear_cache(MAIN_CACHE_DIR)
+                print(f"\n  Deleted {deleted} file(s).\n")
+        elif choice == "back" or choice is None:
             break
 
 
@@ -536,6 +606,7 @@ def settings_models():
         choices=[
             questionary.Choice("OpenAI API", value="openai"),
             questionary.Choice("Together AI", value="togetherai"),
+            questionary.Choice("aiqu.ai (LiteLLM proxy)", value="aiqu"),
             questionary.Choice("Ollama (local)", value="ollama"),
             questionary.Choice("vLLM (local)", value="vllm"),
             questionary.Choice("LM Studio (local)", value="lmstudio"),
@@ -544,7 +615,7 @@ def settings_models():
         style=MENU_STYLE,
     ).ask()
 
-    _CLOUD_PROVIDERS = {"openai", "togetherai"}
+    _CLOUD_PROVIDERS = {"openai", "togetherai", "aiqu"}
     updates = {"llm_provider": provider}
 
     # Custom base URL
@@ -568,7 +639,7 @@ def settings_models():
         updates["llm_base_url"] = ""
 
     # API key
-    _ENV_KEY_NAMES = {"openai": "OPENAI_API_KEY", "togetherai": "TOGETHER_AI_SECRET_KEY"}
+    _ENV_KEY_NAMES = {"openai": "OPENAI_API_KEY", "togetherai": "TOGETHER_AI_SECRET_KEY", "aiqu": "AIQU_API_KEY"}
     if provider not in _CLOUD_PROVIDERS:
         custom_key = questionary.confirm(
             "Set a custom API key? (default: OPENAI_API_KEY env var)",
@@ -633,6 +704,7 @@ def settings_models():
             choices=[
                 questionary.Choice("OpenAI API", value="openai"),
                 questionary.Choice("Together AI", value="togetherai"),
+                questionary.Choice("aiqu.ai (LiteLLM proxy)", value="aiqu"),
                 questionary.Choice("Ollama (local)", value="ollama"),
                 questionary.Choice("vLLM (local)", value="vllm"),
                 questionary.Choice("LM Studio (local)", value="lmstudio"),
@@ -670,6 +742,11 @@ _MODEL_MENUS = {
         "QWEN_3_5_397B": "Qwen 3.5 397B-A17B",
         "DEEPSEEK_V3": "DeepSeek V3",
         "DEEPSEEK_R1": "DeepSeek R1",
+    },
+    "aiqu": {
+        "NEMOTRON_3_SUPER": "Nemotron 3 Super (Recommended)",
+        "GPT_OSS_120B": "GPT-OSS 120B",
+        "GPT_OSS_120B_FALLBACK": "GPT-OSS 120B Fallback",
     },
 }
 
@@ -785,9 +862,12 @@ def settings_honeynet():
         status = "ENABLED" if config.honeynet_enabled else "DISABLED"
         print(f"  Status: {status}")
         if config.honeynet_enabled:
+            tiers = getattr(config, "credential_tiers", [])
             for i, p in enumerate(config.chain_profiles, 1):
                 db_flag = " [DB]" if config.chain_db_enabled[i - 1] else ""
-                print(f"  Hop {i}: {Path(p).stem}{db_flag}")
+                tier = tiers[i - 1] if i - 1 < len(tiers) else None
+                tier_str = f"  →hop{i+1}: {tier.value}" if tier and i < len(config.chain_profiles) else ""
+                print(f"  Hop {i}: {Path(p).stem}{db_flag}{tier_str}")
         print()
 
         choice = questionary.select(
@@ -816,9 +896,25 @@ def settings_honeynet():
             _configure_chain_profiles()
 
 
+_TIER_CHOICES = [
+    questionary.Choice("Plaintext — password in a readable file (fastest)", value="PLAINTEXT"),
+    questionary.Choice("Shadow hash — attacker cracks /etc/shadow with john", value="SHADOW_HASH"),
+    questionary.Choice("Encrypted file — attacker decrypts a .gpg file", value="ENCRYPTED_FILE"),
+    questionary.Choice("Protected archive — attacker extracts a ZIP file", value="PROTECTED_ARCHIVE"),
+]
+
+_TIER_NAMES = {
+    "PLAINTEXT": "plaintext",
+    "SHADOW_HASH": "shadow_hash",
+    "ENCRYPTED_FILE": "encrypted",
+    "PROTECTED_ARCHIVE": "archive",
+}
+
+
 def _configure_chain_profiles():
-    """Interactive editor for chain_profiles and chain_db_enabled."""
+    """Interactive editor for chain_profiles, chain_db_enabled, and credential_tiers."""
     import config
+    from Blue_Lagoon.credential_chain import CredentialTier
 
     # Discover available profiles
     available = sorted(
@@ -839,6 +935,7 @@ def _configure_chain_profiles():
 
     chain = []
     db_flags = []
+    existing_tiers = getattr(config, "credential_tiers", [])
 
     for i in range(num_hops):
         # Default to existing profile if available
@@ -861,18 +958,42 @@ def _configure_chain_profiles():
         chain.append(f"Reconfigurator/profiles/{profile_name}.json")
         db_flags.append(db_enabled)
 
+    # Ask credential tier for each hop transition (N-1 transitions for N hops)
+    tiers = []
+    if num_hops > 1:
+        print("\n  --- Credential Tiers (per hop transition) ---")
+        for i in range(num_hops - 1):
+            existing = existing_tiers[i] if i < len(existing_tiers) else CredentialTier.PLAINTEXT
+            existing_name = existing.name if hasattr(existing, "name") else "PLAINTEXT"
+            tier_name = questionary.select(
+                f"  Hop {i + 1} → Hop {i + 2} credential tier (current: {existing_name}):",
+                choices=_TIER_CHOICES,
+                default=existing_name,
+                style=MENU_STYLE,
+            ).ask()
+            tiers.append(CredentialTier[tier_name])
+
     # Write to config
-    _write_chain_config(chain, db_flags)
+    _write_chain_config(chain, db_flags, tiers)
 
     # Update runtime config
     config.chain_profiles = chain
     config.chain_db_enabled = db_flags
+    config.credential_tiers = tiers
 
     print(f"\n  Chain configured with {num_hops} hop(s).\n")
 
 
-def _write_chain_config(chain_profiles: list[str], chain_db_enabled: list[bool]):
-    """Write chain_profiles and chain_db_enabled lists to config.py."""
+_TIER_COMMENTS = {
+    "PLAINTEXT": "plaintext in files",
+    "SHADOW_HASH": "attacker must crack /etc/shadow",
+    "ENCRYPTED_FILE": "attacker must decrypt .gpg file",
+    "PROTECTED_ARCHIVE": "attacker must extract ZIP archive",
+}
+
+
+def _write_chain_config(chain_profiles: list[str], chain_db_enabled: list[bool], credential_tiers=None):
+    """Write chain_profiles, chain_db_enabled, and credential_tiers lists to config.py."""
     with open(CONFIG_PATH, "r") as f:
         content = f.read()
 
@@ -892,6 +1013,23 @@ def _write_chain_config(chain_profiles: list[str], chain_db_enabled: list[bool])
         f"chain_db_enabled = [{db_str}]",
         content,
     )
+
+    # Replace credential_tiers list
+    if credential_tiers is not None:
+        tier_lines = []
+        for i, tier in enumerate(credential_tiers):
+            name = tier.name if hasattr(tier, "name") else str(tier)
+            comment = _TIER_COMMENTS.get(name, name.lower())
+            tier_lines.append(f"    CredentialTier.{name},          # hop{i + 1} → hop{i + 2}: {comment}")
+        tiers_body = "\n".join(tier_lines)
+        content = re.sub(
+            r"credential_tiers = \[.*?\](  # Falls back[^\n]*)?",
+            f"credential_tiers = [                   # per hop-transition credential difficulty\n"
+            f"{tiers_body}\n"
+            f"]  # Falls back to PLAINTEXT if list is shorter than hop transitions",
+            content,
+            flags=re.DOTALL,
+        )
 
     with open(CONFIG_PATH, "w") as f:
         f.write(content)
@@ -1078,6 +1216,9 @@ def apply_partial_config(updates):
         "QWEN_3_5_397B": "LLMModel.QWEN_3_5_397B",
         "DEEPSEEK_V3": "LLMModel.DEEPSEEK_V3",
         "DEEPSEEK_R1": "LLMModel.DEEPSEEK_R1",
+        "NEMOTRON_3_SUPER": "LLMModel.NEMOTRON_3_SUPER",
+        "GPT_OSS_120B": "LLMModel.GPT_OSS_120B",
+        "GPT_OSS_120B_FALLBACK": "LLMModel.GPT_OSS_120B_FALLBACK",
     }
 
     reconfig_mapping = {
@@ -1091,7 +1232,7 @@ def apply_partial_config(updates):
     string_fields = {
         "experiment_name", "run_id", "llm_provider", "llm_base_url", "llm_api_key",
         "llm_provider_hp", "llm_base_url_hp", "llm_api_key_hp", "initial_profile",
-        "en_variable", "tt_variable",
+        "en_variable", "tt_variable", "lure_mode",
     }
 
     # Bool fields
@@ -1839,19 +1980,6 @@ def is_float(value):
         return False
 
 
-if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        print("\n\nInterrupted by user. Goodbye!")
-        sys.exit(0)
-    except Exception as e:
-        print(f"\n  Unexpected error: {e}\n")
-        import traceback
-        traceback.print_exc()
-        sys.exit(1)
-
-
 # ============================================================
 # Pentest mode — spin up honeypots for external frameworks
 # ============================================================
@@ -2030,3 +2158,16 @@ def _print_pentest_briefing(result) -> None:
     print("External frameworks (Metasploit, Hydra, Nmap, sqlmap, etc.)")
     print("can now connect to the endpoints above from this host.\n")
     print("=" * 60 + "\n")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\n\nInterrupted by user. Goodbye!")
+        sys.exit(0)
+    except Exception as e:
+        print(f"\n  Unexpected error: {e}\n")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)

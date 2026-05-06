@@ -41,7 +41,7 @@ def start_ssh():
     ssh = pexpect.spawn('ssh -o StrictHostKeyChecking=no -p30' +  os.getenv('RUNID') +' root@localhost', encoding='utf-8')
     ssh.expect("root@localhost's password: ")
     ssh.sendline('toor')
-    ssh.expect(r'└─\x1b\[1;31m#', timeout=60)
+    ssh.expect(prompt_patterns, timeout=60)
     ssh.before.strip()
     return ssh
 

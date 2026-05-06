@@ -15,7 +15,7 @@
       "gid": 0,
       "home": "/root",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$rSa$fakehashroot00nas01",
+      "password_hash": "*",
       "groups": [
         "root"
       ]
@@ -26,7 +26,7 @@
       "gid": 1000,
       "home": "/home/smbuser",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$sMb$fakehashsmbuser01",
+      "password_hash": "*",
       "groups": [
         "smbuser",
         "sambashare",
@@ -40,7 +40,7 @@
       "gid": 1001,
       "home": "/home/backupbot",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$bKp$fakehashbackupbot01",
+      "password_hash": "*",
       "groups": [
         "backupbot",
         "sambashare"
@@ -63,7 +63,7 @@
       "gid": 1002,
       "home": "/home/nfsuser",
       "shell": "/usr/sbin/nologin",
-      "password_hash": "$6$rounds=656000$nFs$fakehashnfsuser01",
+      "password_hash": "*",
       "groups": [
         "nfsuser"
       ]

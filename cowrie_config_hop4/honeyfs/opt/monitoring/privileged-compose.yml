@@ -1,0 +1,9 @@
+version: "3.8"
+services:
+  privileged_exporter:
+    image: prom/node-exporter:latest
+    privileged: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: ["--path.rootfs=/host"]
+    restart: always

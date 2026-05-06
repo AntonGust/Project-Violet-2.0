@@ -214,6 +214,17 @@
       "type": "string",
       "description": "Human-readable summary of what this profile represents and what lures it contains."
     },
+    "extra_txtcmds": {
+      "type": "object",
+      "description": "Additional command outputs keyed by command path (e.g. 'usr/bin/grafana-cli'). Merged into txtcmds by profile_converter.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "llm_context": {
+      "type": "string",
+      "description": "Optional LLM context string injected into the honeypot system prompt to make HTTP/API responses realistic for this profile."
+    },
     "remote_files": {
       "type": "object",
       "description": "Files available on fake remote hosts (referenced in /etc/hosts, scripts). Keyed by host IP or hostname, each value maps remote file paths to metadata. Used by SCP pull simulation to serve realistic content.",

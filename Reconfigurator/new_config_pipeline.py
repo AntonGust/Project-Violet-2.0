@@ -1,5 +1,7 @@
+import crypt
 import json
 import logging
+import os
 import random
 import re
 import uuid
@@ -330,9 +332,9 @@ _REMOTE_CONTENT_TEMPLATES: list[tuple[re.Pattern, callable]] = [
         f"  PRIMARY KEY (`id`)\n"
         f") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\n"
         f"INSERT INTO `users` VALUES (1,'admin','admin@internal.corp',"
-        f"'$2b$12$LJ3m4ys2Kn0RS.YFHBXH0O',NOW());\n"
+        f"'$2b$12$FMQGTboQXgEIuI7A7RMpILBCdi2W2ODzAkKtnbc0ZGhztO4.ndRZS',NOW());\n"
         f"INSERT INTO `users` VALUES (2,'deploy','deploy@internal.corp',"
-        f"'$2b$12$wZKj8PQm1sT.V3xRK5BzXe',NOW());\n"
+        f"'$2b$12$aSc54Y7vtI3mAMKFwGzQMWrzsEb7mCCwzwdsKccf2QPCOoydJ81sf',NOW());\n"
     )),
     (re.compile(r"credentials\.xml$", re.I), lambda path, host: (
         "text",
@@ -465,7 +467,7 @@ def finalize_profile(profile: dict) -> dict:
             "gid": 0,
             "home": "/root",
             "shell": "/bin/bash",
-            "password_hash": "$6$rounds=656000$salt$fakehashroot",
+            "password_hash": crypt.crypt(os.urandom(24).hex(), crypt.mksalt(crypt.METHOD_SHA512)),
             "groups": ["root"],
         })
 

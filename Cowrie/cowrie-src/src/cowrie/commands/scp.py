@@ -284,11 +284,18 @@ class Command_scp(HoneyPotCommand):
 
         # Try to read file content from honeyfs or realfile
         content = b""
-        real_path = self.fs.realfile(f, resolved)
+        real_path = f[fs.A_REALFILE]
         if real_path:
             try:
                 with open(real_path, "rb") as fh:
                     content = fh.read()
+            except Exception:
+                pass
+        if not content:
+            # Fall back to file_contents() which checks A_REALFILE,
+            # A_CONTENTS (pickle), and built-in binary stubs
+            try:
+                content = self.fs.file_contents(resolved)
             except Exception:
                 pass
 

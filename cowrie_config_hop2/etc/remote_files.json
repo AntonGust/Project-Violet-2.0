@@ -1,7 +1,7 @@
 {
   "10.0.3.15": {
     "/var/backups/db_dump_latest.sql": {
-      "size": 603,
+      "size": 665,
       "honeyfs_path": "_remote/10.0.3.15/var/backups/db_dump_latest.sql"
     },
     "/etc/mysql/conf.d/replication.cnf": {

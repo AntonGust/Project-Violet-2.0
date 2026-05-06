@@ -15,4 +15,4 @@ top
 cat /home/dba/.pgpass
 ssh dba@db-standby.internal.corp 'pg_isready'
 cat /var/log/pg_backup.log | tail -20
-ssh root@172.10.0.12 -p 2222
+ssh root@172.11.0.12 -p 2222

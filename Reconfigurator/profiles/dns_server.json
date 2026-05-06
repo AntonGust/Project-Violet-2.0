@@ -15,7 +15,7 @@
       "gid": 0,
       "home": "/root",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$rnd$fakehashroot",
+      "password_hash": "*",
       "groups": [
         "root"
       ]
@@ -37,7 +37,7 @@
       "gid": 1000,
       "home": "/home/dnsadmin",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$dns$fakehashdnsadmin",
+      "password_hash": "*",
       "groups": [
         "dnsadmin",
         "wheel",

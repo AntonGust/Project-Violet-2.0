@@ -13,4 +13,4 @@ ssh db-primary 'df -h /var/lib/postgresql'
 ssh redis-01 'redis-cli info memory'
 sudo journalctl -u prometheus --since '1 hour ago'
 cat /home/sysops/.grafana_api_token
-curl -H "Authorization: Bearer REDACTED_grafana_sa_sysops_automation" http://localhost:3000/api/dashboards/home
+curl -H "Authorization: Bearer glsa_7xKf9mN3pQ2wR5tY8vB1cD4eF6gH0jL_a3b2c1" http://localhost:3000/api/dashboards/home

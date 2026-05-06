@@ -31,6 +31,7 @@ __all__ = [
     "ftpget",
     "gcc",
     "git",
+    "gpg",
     "grep",
     "groups",
     "head",

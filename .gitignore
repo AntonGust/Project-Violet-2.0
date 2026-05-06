@@ -19,3 +19,9 @@ scripts/.lure_secrets
 
 # Logs
 logs/
+
+# Lure caches (main loop + pentest mode)
+.cache/
+
+# Git worktrees
+.worktrees/

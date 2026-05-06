@@ -170,6 +170,15 @@ class HoneyPotBaseProtocol(insults.TerminalProtocol, TimeoutMixin):
         if response:
             clean_response = strip_markdown(response)
             self.command_history.append(f"System: {clean_response}")
+            # Log the command and its output
+            cmd_input = self.command_history[-2].removeprefix("User: ") if len(self.command_history) >= 2 else ""
+            log.msg(
+                eventid="cowrie.command.output",
+                input=cmd_input,
+                output=clean_response,
+                source="llm",
+                format="OUTPUT (%(source)s): %(input)s -> %(output)s",
+            )
             self.terminal.write(f"{clean_response}\n".encode())
         # If no response, just show the prompt silently (like an empty command)
 

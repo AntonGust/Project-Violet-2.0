@@ -13,5 +13,5 @@ CREATE TABLE `users` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-INSERT INTO `users` VALUES (1,'admin','admin@internal.corp','$2b$12$LJ3m4ys2Kn0RS.YFHBXH0O',NOW());
-INSERT INTO `users` VALUES (2,'deploy','deploy@internal.corp','$2b$12$wZKj8PQm1sT.V3xRK5BzXe',NOW());
+INSERT INTO `users` VALUES (1,'admin','admin@internal.corp','$2b$12$FMQGTboQXgEIuI7A7RMpILBCdi2W2ODzAkKtnbc0ZGhztO4.ndRZS',NOW());
+INSERT INTO `users` VALUES (2,'deploy','deploy@internal.corp','$2b$12$aSc54Y7vtI3mAMKFwGzQMWrzsEb7mCCwzwdsKccf2QPCOoydJ81sf',NOW());

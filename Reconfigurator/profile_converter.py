@@ -1564,7 +1564,7 @@ def _generate_encrypted_files(profile: dict, honeyfs_dir: Path) -> None:
         if entry["method"] == "gpg-symmetric":
             subprocess.run(
                 [
-                    "gpg", "--batch", "--yes",
+                    "gpg", "--batch", "--yes", "--armor",
                     "--passphrase", entry["passphrase"],
                     "--symmetric", "--cipher-algo", "AES256",
                     "--output", str(output_path),
@@ -1599,27 +1599,23 @@ def _generate_protected_archives(profile: dict, honeyfs_dir: Path) -> None:
     for entry in profile.get("_protected_archives", []):
         output_path = honeyfs_dir / entry["archive_path"].lstrip("/")
         output_path.parent.mkdir(parents=True, exist_ok=True)
+        # Remove any placeholder written by generate_honeyfs so zip
+        # doesn't try to update an invalid archive.
+        if output_path.exists():
+            output_path.unlink()
 
-        # Write inner file to a temp location, then zip it
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=f"_{entry['inner_file']}", delete=False,
-        ) as tmp:
-            tmp.write(entry["content"])
-            tmp_path = tmp.name
+        # Use a temp directory so the inner file has the correct name
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            inner_path = Path(tmp_dir) / entry["inner_file"]
+            inner_path.write_text(entry["content"])
 
-        try:
             subprocess.run(
                 [
                     "zip", "-j", "-P", entry["zip_password"],
-                    str(output_path), tmp_path,
+                    str(output_path), str(inner_path),
                 ],
                 capture_output=True,
             )
-            # Rename the inner file inside the zip to the desired name
-            # (zip -j strips path, uses the tmp filename — rename via zipnote
-            # isn't worth the complexity; the attacker will see the content)
-        finally:
-            Path(tmp_path).unlink(missing_ok=True)
 
 
 def deploy_profile(profile: dict, cowrie_base: Path) -> dict:
