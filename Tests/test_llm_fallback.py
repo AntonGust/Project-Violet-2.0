@@ -12,6 +12,7 @@ import json
 import signal
 import sys
 import tempfile
+import types
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -58,6 +59,16 @@ _cowrie_llm_mod.QuietHTTP11ClientFactory = MagicMock
 sys.modules.setdefault("cowrie.llm", MagicMock())
 sys.modules.setdefault("cowrie.llm.llm", _cowrie_llm_mod)
 
+# cowrie.shell must be a real package so submodules (prequery, db_proxy) import cleanly
+_cowrie_shell_mod = types.ModuleType("cowrie.shell")
+sys.modules["cowrie.shell"] = _cowrie_shell_mod
+
+_db_proxy_mod = types.ModuleType("cowrie.shell.db_proxy")
+_db_proxy_mod._diag = lambda msg: None
+_db_proxy_mod.DBProxy = MagicMock
+sys.modules["cowrie.shell.db_proxy"] = _db_proxy_mod
+_cowrie_shell_mod.db_proxy = _db_proxy_mod
+
 # Load prequery module (pure Python, no twisted deps)
 _prequery_path = (
     Path(__file__).resolve().parent.parent
@@ -68,8 +79,7 @@ _prequery_mod = importlib.util.module_from_spec(_spec)
 sys.modules["cowrie.shell.prequery"] = _prequery_mod
 _spec.loader.exec_module(_prequery_mod)
 
-# Ensure cowrie.shell exists in sys.modules so llm_fallback can import from it
-sys.modules.setdefault("cowrie.shell", MagicMock())
+_cowrie_shell_mod.prequery = _prequery_mod
 sys.modules["cowrie.shell.prequery"] = _prequery_mod
 
 # Load llm_fallback module
