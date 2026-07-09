@@ -1,10 +1,14 @@
 #!/bin/bash
-# restore_lure_secrets.sh — Restore realistic honeypot lure credentials
+# restore_lure_secrets.sh — Restore realistic honeypot lure credentials (optional)
+#
+# Public repo workflow:
+#   1. Profiles commit with REDACTED_* placeholders
+#   2. deploy_cowrie_config() calls Utils/deployment_secrets.py at runtime
+#   3. This script is optional for Anton's high-realism local mode
 #
 # GitHub push protection blocks tokens that match real secret patterns
-# (glc_, sk_live_, glpat-, glsa_, hooks.slack.com). The committed files
-# use safe placeholders. Run this script AFTER checkout to restore
-# realistic values for honeypot deployment.
+# (glc_, sk_live_, glpat-, glsa_, hooks.slack.com). Run sanitize before commit:
+#   python scripts/sanitize_committed_secrets.py
 #
 # Secret mappings are stored in scripts/.lure_secrets (gitignored).
 #

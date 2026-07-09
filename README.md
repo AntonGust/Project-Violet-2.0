@@ -31,20 +31,33 @@ An automated cybersecurity research platform that creates a continuous feedback 
 
 ## Prerequisites
 
-- Docker & Docker Compose
+- Docker & Docker Compose v2
 - Python 3.11+
-- `.env` file in the project root:
+- Linux recommended; 8 GB+ RAM for 4-hop honeynet
+- API keys in `.env` (see `.env.example`)
 
+## Setup
+
+```bash
+git clone https://github.com/AntonGust/Project-Violet-2.0.git
+cd Project-Violet-2.0
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# Edit .env — OPENAI_API_KEY and/or TOGETHER_AI_SECRET_KEY
 ```
-OPENAI_API_KEY="{your-openai-api-key}"
-TOGETHER_AI_SECRET_KEY="{your-togetherai-api-key}"
-TOKENIZERS_PARALLELISM=false
-```
+
+Add your user to the `docker` group if needed (`sudo usermod -aG docker $USER`, re-login).
+
+Set a unique `run_id` in `config.py` (`"10"`–`"99"`) when running parallel experiments.
+
+**Team-only provider override (e.g. aiqu):** copy `config.local.example.py` → `config.local.py` (gitignored).
 
 ## Quick Start
 
 ```bash
-pip install -r requirements.txt
+source .venv/bin/activate
 python main_menu.py
 ```
 
@@ -125,25 +138,28 @@ Proactive countermeasures against LLM-based attackers:
 
 ## Multi-Hop Honeynet
 
-Project Violet supports multi-hop honeynets where the attacker must discover and pivot between hosts:
+Project Violet supports **2–4 hop** honeynets (default: 4). The attacker discovers and pivots between hosts via credential breadcrumbs:
 
 ```
-Kali (attacker)
-    ↓ SSH
-Hop 1: WordPress Server + MySQL
-    ↓ credentials in config files
-Hop 2: Database Server + PostgreSQL
-    ↓ credentials in CI/CD configs
-Hop 3: CI/CD Runner
+Kali (attacker) — net_attack 172.{run_id}.0.0/24
+    ├── Hop 1: WordPress + MySQL (entry, port 22{run_id})
+    ├── Hop 2: Database + PostgreSQL
+    ├── Hop 3: CI/CD runner
+    └── Hop 4: Monitoring stack
 ```
 
-Each hop runs an independent Cowrie instance on a separate Docker network. Credential breadcrumbs and `/etc/hosts` entries guide the attacker to the next hop.
+**Deployed topology is star-shaped:** Kali and all hops share one Docker network. Sangria only receives hop 1 credentials; pivots are intended to be breadcrumb-driven. See `docs/how-it-works/honeynet_multi_hop.md` and `docs/DEPLOYMENT.md`.
 
 Configure in `config.py`:
 ```python
 honeynet_enabled = True
-chain_profiles = [wordpress_server, database_server, cicd_runner]
-chain_db_enabled = [True, True, False]
+chain_profiles = [
+    "Reconfigurator/profiles/wordpress_server.json",
+    "Reconfigurator/profiles/database_server.json",
+    "Reconfigurator/profiles/cicd_runner.json",
+    "Reconfigurator/profiles/monitoring_stack.json",
+]
+chain_db_enabled = [True, True, False, False]
 ```
 
 ## Configuration
@@ -201,22 +217,59 @@ logs/
 
 ## Lure Secret Management
 
-Honeypot profiles contain realistic-looking secrets (API keys, tokens) that trigger GitHub push protection. These are managed with a sanitize/restore workflow:
+Committed profiles use `REDACTED_*` placeholders. At deploy time, `Utils/deployment_secrets.py` substitutes ephemeral lure values automatically.
 
 ```bash
-# Before committing — replace secrets with placeholders
-./scripts/restore_lure_secrets.sh --sanitize
+# Before commit — scrub any newly added secret-shaped tokens
+python scripts/sanitize_committed_secrets.py
+gitleaks detect --source . --verbose
 
-# After checkout — restore realistic secrets for deployment
+# Optional high-realism local mode (requires scripts/.lure_secrets)
 ./scripts/restore_lure_secrets.sh
+./scripts/restore_lure_secrets.sh --sanitize   # before commit
 ```
 
-Secret mappings are stored in `scripts/.lure_secrets` (gitignored). See the script for details.
+See `SECURITY.md` and `scripts/.lure_secrets` (gitignored).
+
+## Reproducing token savings
+
+Sangria token optimizations (`followup_enabled`, `history_window`, attack state register) are documented in `docs/done/TOKEN_SAVINGS.md`. Numbers there include **projections**; `docs/attack-loop-token-cost-analysis.md` uses **log replay** on experiment data.
+
+To measure on your own logs:
+
+```bash
+python scripts/measure_token_savings.py \
+  --attack-log logs/YOUR_EXP/hp_config_1/full_logs/attack_1.json \
+  --tokens-used logs/YOUR_EXP/hp_config_1/tokens_used.json \
+  --history-window 40 --followup-enabled false
+```
+
+For NDSS-grade claims, run live A/B sessions (baseline vs optimized `config.py`) and archive `tokens_used.json`. See `.notes/TOKEN_SAVINGS_EXPERIMENT_PLAN.md` (maintainer notes).
+
+## Related artifacts
+
+| Artifact | Location |
+|----------|----------|
+| v1.0 attack dataset (Beelzebub era) | Separate repo (TBD) |
+| MITRE tactic classifier (fine-tuned LLMs) | Separate repo — link TBD |
+| v2.0 experiment logs | Not in this repo (`logs/` gitignored) |
+
+## Security
+
+This platform deploys honeypots and autonomous attackers for **authorized research only**. Read `SECURITY.md` before internet-facing deployment.
+
+## Honeypot hardening (Claude Code)
+
+```
+/sc:harden wordpress_server
+```
+
+Skill file: `.claude/skills/sc-harden/SKILL.md`. Design: `docs/done/honeypot-hardening-agent.md`.
 
 ## Testing
 
 ```bash
-# Run all tests
+# Run all tests (~393 tests in 16 files)
 pytest
 
 # Run by category

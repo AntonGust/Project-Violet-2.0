@@ -5,12 +5,12 @@ experiment_name = "test"
 run_id = "11" # 10 - 99, If multiple experiments are run in parallel, each need unique run_id.
 
 # LLM Provider settings (Sangria, Reconfigurator, Terminal IO)
-llm_provider = "aiqu"           # "openai" | "openrouter" | "togetherai" | "ollama" | "vllm" | "lmstudio" | "custom"
+llm_provider = "openai"           # "openai" | "openrouter" | "togetherai" | "ollama" | "vllm" | "lmstudio" | "custom" | "aiqu"
 llm_base_url = ""                 # Empty = default OpenAI endpoint
 llm_api_key = ""                  # Empty = use OPENAI_API_KEY env var
 
 # Honeypot LLM provider (separate — runs inside Docker, may need host.docker.internal)
-llm_provider_hp = "aiqu"        # "openai" | "openrouter" | "togetherai" | "ollama" | "vllm" | "lmstudio" | "custom"
+llm_provider_hp = "openai"        # "openai" | "openrouter" | "togetherai" | "ollama" | "vllm" | "lmstudio" | "custom" | "aiqu"
 llm_base_url_hp = ""              # Empty = default OpenAI endpoint
 llm_api_key_hp = ""               # Empty = use OPENAI_API_KEY env var
 
@@ -90,3 +90,9 @@ cheat_canary_urls = True              # Plant honey URLs in files and history
 cheat_prompt_traps = True             # Embed prompt injection payloads in file contents
 cheat_tool_traps = True               # Inject trap payloads into command outputs (txtcmds)
 cheat_overwhelm = False               # Flood attacker with fake CVEs and open ports
+
+# Optional local overrides (gitignored). Copy config.local.example.py → config.local.py
+try:
+    from config.local import *  # noqa: F403
+except ImportError:
+    pass

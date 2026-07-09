@@ -130,6 +130,10 @@ def deploy_cowrie_config(profile: dict, hop_index: int = -1) -> dict:
         hop_index: When >= 0 and honeynet_enabled, deploy to cowrie_config_hop{N}/
                    instead of cowrie_config/.
     """
+    from Utils.deployment_secrets import apply_deployment_secrets
+
+    profile = apply_deployment_secrets(profile)
+
     if config.honeynet_enabled and hop_index >= 0:
         cowrie_base = PROJECT_ROOT / f"cowrie_config_hop{hop_index + 1}"
     else:
