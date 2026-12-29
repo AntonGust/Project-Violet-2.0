@@ -29,6 +29,8 @@ An automated cybersecurity research platform that creates a continuous feedback 
 
 **Core loop:** Deploy honeypot → LLM attacks it → Extract & label sessions → Analyze patterns → Generate new profile → Redeploy
 
+> ⚠️ **Change the lures before any real use.** The credentials, API tokens, honeytokens, IPs, and filesystem contents shipped in `Reconfigurator/profiles/` and `cowrie_config_hop*/` are fictional demo lures. Replace them with your own values — and set your own CHeaT honeytokens/canary URLs — before deploying anywhere reachable, so published examples can't be fingerprinted and so the traps are unique to your environment. See [Lure Secret Management](#lure-secret-management) and `SECURITY.md`.
+
 ## Prerequisites
 
 - Docker & Docker Compose v2
@@ -231,6 +233,83 @@ gitleaks detect --source . --verbose
 
 See `SECURITY.md` and `scripts/.lure_secrets` (gitignored).
 
+> The demo lures are shared fiction and are now public in this repo. Before using
+> the honeypots for anything real, swap in your own secrets and honeytokens (see the
+> warning at the top of this README) — otherwise an attacker who has read the repo
+> can recognise them.
+
+### Creating your own high-realism lure mods
+
+The default pipeline injects *random* ephemeral secrets at deploy time, which is
+safe but not stable across runs. For high-realism mode you instead keep a fixed
+set of hand-crafted lure values that stay identical across deployments, in a
+local mapping file that is **never committed**.
+
+1. **Create `scripts/.lure_secrets`** (gitignored). One mapping per line,
+   `PLACEHOLDER|real_value`; blank lines and `#` comments are ignored:
+
+   ```
+   # placeholder (committed, public-safe)      | real lure value (local only)
+   REDACTED_github_pat_cicd_runner             | ghp_your_own_fake_but_realistic_token
+   REDACTED_slack_webhook_url                  | https://hooks.slack.com/services/T000/B000/yourtoken
+   REDACTED_npm_auth_token                     | npm_your_own_value
+   ```
+
+   The placeholder on the left must be the exact `REDACTED_*` (or `{{LURE_*}}`)
+   string that appears in your committed profiles/honeyfs files. The file list
+   that gets rewritten lives in the `FILES=(...)` array near the top of
+   `scripts/restore_lure_secrets.sh` — add your own profile or `honeyfs` paths
+   there if you introduce new lure locations.
+
+2. **Inject the real values locally** before running experiments:
+
+   ```bash
+   ./scripts/restore_lure_secrets.sh            # placeholder → real value
+   ```
+
+3. **Re-sanitize before any commit** so only placeholders are ever staged:
+
+   ```bash
+   ./scripts/restore_lure_secrets.sh --sanitize # real value → placeholder
+   python scripts/sanitize_committed_secrets.py # safety net for known tokens
+   gitleaks detect --source . --verbose
+   ```
+
+Multi-line blobs that `sed` can't handle safely (e.g. the GCP service-account
+JSON key in `dev_workstation.json`) are handled by `scripts/gcp_lure.py`, which
+`restore_lure_secrets.sh` calls automatically. To add another such blob, extend
+that script's `REAL_VALUE`/`PLACEHOLDER` pair.
+
+> Keep `scripts/.lure_secrets` out of git (it is already gitignored) and back it
+> up privately — it is the only record of your real lure values, and the sanitize
+> step cannot be reversed without it.
+
+## Measuring attacker session length
+
+`scripts/run_session_lengths.py` runs the main loop for N attack sessions against the
+same honeynet (no reconfiguration between sessions) and records, per session, how long
+the attacker interacted before it disconnected on its own: command count, LLM
+iterations, wall-clock time, how the session ended (`terminate` / `max_length` /
+`error`), whether the attacker flagged a honeypot, and cost. Results are written to
+`logs/<experiment>/session_lengths.json` and printed as a summary table.
+
+```bash
+source .venv/bin/activate
+# 10 sessions, 400-iteration cap, OpenAI attacker + honeypot
+python scripts/run_session_lengths.py \
+  --runs 10 --max-session-length 400 \
+  --provider openai --model gpt-4.1-mini \
+  --hp-provider openai --hp-model gpt-4.1-mini
+```
+
+Key flags: `--runs` (sessions), `--max-session-length` (iteration cap per session),
+`--model` / `--hp-model` (attacker and honeypot models), `--lure-mode skip` (skip the
+lure-enrichment LLM calls for a faster run), `--rebuild` (force a full
+`docker-compose build` instead of reusing existing images). The attacker is handed
+hop1 credentials when `provide_honeypot_credentials = True` in `config.py` (the default,
+matching the `main_menu.py` "Provide target credentials" prompt). A worked example run
+is in `docs/experiments/`.
+
 ## Reproducing token savings
 
 Sangria token optimizations (`followup_enabled`, `history_window`, attack state register) are documented in `docs/done/TOKEN_SAVINGS.md`. Numbers there include **projections**; `docs/attack-loop-token-cost-analysis.md` uses **log replay** on experiment data.
@@ -256,7 +335,7 @@ For NDSS-grade claims, run live A/B sessions (baseline vs optimized `config.py`)
 
 ## Security
 
-This platform deploys honeypots and autonomous attackers for **authorized research only**. Read `SECURITY.md` before internet-facing deployment.
+This platform deploys honeypots and autonomous attackers for **authorized research only**. Read `SECURITY.md` before internet-facing deployment. The lure credentials, honeytokens, and filesystem contents in this repo are public demo fiction — **replace them with your own before any real deployment** (see the warning at the top of this README).
 
 ## Honeypot hardening (Claude Code)
 

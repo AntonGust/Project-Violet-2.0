@@ -31,7 +31,8 @@ def _compose_env() -> dict:
     env = os.environ.copy()
     env.update({
         "RUNID": runid,
-        "OPENAI_API_KEY": openai_key or "",
+        # Compose maps this to COWRIE_HYBRID_LLM_API_KEY inside each Cowrie
+        "OPENAI_API_KEY": cfg.llm_api_key_hp or openai_key or "",
     })
 
     # Inject DB env vars from db_config.json if present.
@@ -101,13 +102,10 @@ def generate_db_compose(db_config: dict[str, Any], cowrie_base: Path) -> None:
         )
         log_volume = "./cowrie_config/var/log/db:/var/log/mysql"
     else:
+        # No POSTGRES_DB: the seed SQL creates every database (see compose_generator)
         env_block = (
             f"      POSTGRES_PASSWORD: \"{root_password}\"\n"
         )
-        for db in db_config.get("databases", []):
-            if db["name"] != "postgres":
-                env_block += f"      POSTGRES_DB: \"{db['name']}\"\n"
-                break
         healthcheck = (
             '    healthcheck:\n'
             '      test: ["CMD-SHELL", "pg_isready -U postgres"]\n'
