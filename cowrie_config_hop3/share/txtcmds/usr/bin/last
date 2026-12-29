@@ -1,12 +1,8 @@
-root       pts/0   10.0.1.1         Wed May 06 06:28   - Wed May 06 06:28  (  still logged in)
-jenkins    pts/1   10.0.2.1         Wed May 06 03:07   - Wed May 06 03:07  (  still logged in)
-gitlab-runner pts/2   10.0.2.142       Tue May 05 05:41   - Tue May 05 05:41  (07:13)
-root       pts/3   172.17.0.1       Mon May 04 09:49   - Mon May 04 09:49  (06:45)
-jenkins    pts/4   172.17.0.99      Sun May 03 05:04   - Sun May 03 05:04  (07:42)
-gitlab-runner pts/5   10.0.1.1         Fri May 01 07:54   - Fri May 01 07:54  (02:28)
-root       pts/6   10.0.2.1         Wed Apr 29 08:00   - Wed Apr 29 08:00  (05:22)
-jenkins    pts/7   10.0.2.142       Fri Apr 24 04:38   - Fri Apr 24 04:38  (04:14)
-gitlab-runner pts/8   172.17.0.1       Tue Apr 21 05:37   - Tue Apr 21 05:37  (02:15)
-root       pts/9   172.17.0.99      Thu Apr 16 07:56   - Thu Apr 16 07:56  (04:59)
+root       pts/0   10.0.1.1         Sun Dec 27 21:43   - Sun Dec 27 21:43  (  still logged in)
+jenkins    pts/1   10.0.2.1         Mon Dec 28 03:56   - Mon Dec 28 03:56  (  still logged in)
+gitlab-runner pts/2   10.0.2.194       Sun Dec 27 05:04   - Sun Dec 27 05:04  (04:37)
+root       pts/3   172.17.0.1       Sat Dec 26 03:48   - Sat Dec 26 03:48  (08:51)
+jenkins    pts/4   172.17.0.140     Thu Dec 24 23:54   - Thu Dec 24 23:54  (06:11)
+gitlab-runner pts/5   10.0.1.1         Wed Dec 23 01:39   - Wed Dec 23 01:39  (01:53)
 
-wtmp begins Thu Feb 05 11:14:32 2026
+wtmp begins Tue Sep 29 08:55:22 2026

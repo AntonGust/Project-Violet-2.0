@@ -5,7 +5,7 @@ global:
   smtp_auth_username: 'alertmanager@internal.corp'
   smtp_auth_password: 'SMTP_Al3rt_P@ss!2024'
   smtp_require_tls: true
-  slack_api_url: 'REDACTED_slack_webhook_url'
+  slack_api_url: 'https://hooks.example.com/services/TC356F79A/BC356F79A/REDACTED'
   pagerduty_url: 'https://events.pagerduty.com/v2/enqueue'
 
 route:

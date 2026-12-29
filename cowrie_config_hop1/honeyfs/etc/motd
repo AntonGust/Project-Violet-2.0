@@ -4,13 +4,13 @@ Welcome to Ubuntu 20.04.6 LTS (x86_64)
  * Management:     https://landscape.canonical.com
  * Support:        https://ubuntu.com/advantage
 
-  System information as of Tue Mar  7 21:35:48 UTC 2026
+  System information as of Sat Apr 26 01:38:30 UTC 2026
 
-  System load:  0.87               Processes:           206
-  Usage of /:   26.4% of 19.56GB  Users logged in:     0
-  Memory usage: 27%              IPv4 address for eth0: 10.0.1.15
-  Swap usage:   6%
+  System load:  0.33               Processes:           144
+  Usage of /:   48.6% of 49.10GB  Users logged in:     0
+  Memory usage: 67%              IPv4 address for eth0: 10.0.1.15
+  Swap usage:   9%
 
-2 updates can be applied immediately.
+5 updates can be applied immediately.
 
-Last login: Thu Mar 19 09:01:02 2026 from 10.0.4.36
+Last login: Mon Oct 22 08:00:45 2026 from 10.0.1.57

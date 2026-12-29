@@ -1,8 +1,0 @@
-# Server access notes (updated 2026-02-20)
-
-- mon-01 (172.11.0.13)
-  user: root
-  pw: xK9v#mR2pL!
-  port: 2222
-
-- TODO: rotate creds before Q2 audit

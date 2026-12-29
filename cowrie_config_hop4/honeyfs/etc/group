@@ -46,6 +46,5 @@ messagebus:x:107:
 ssh:x:108:
 grafana:x:472:
 prometheus:x:473:
-sysops:x:1000:deploy
+sysops:x:1000:
 alertmanager:x:474:
-deploy:x:1002:
