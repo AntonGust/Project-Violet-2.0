@@ -130,6 +130,10 @@ def deploy_cowrie_config(profile: dict, hop_index: int = -1) -> dict:
         hop_index: When >= 0 and honeynet_enabled, deploy to cowrie_config_hop{N}/
                    instead of cowrie_config/.
     """
+    from Utils.deployment_secrets import apply_deployment_secrets
+
+    profile = apply_deployment_secrets(profile)
+
     if config.honeynet_enabled and hop_index >= 0:
         cowrie_base = PROJECT_ROOT / f"cowrie_config_hop{hop_index + 1}"
     else:
@@ -143,6 +147,11 @@ def deploy_cowrie_config(profile: dict, hop_index: int = -1) -> dict:
         (var_dir / subdir).mkdir(parents=True, exist_ok=True)
     for dirpath, _dirnames, _filenames in os.walk(var_dir):
         os.chmod(dirpath, 0o777)
+    # Cowrie (non-root in the container) appends here; the host truncates it
+    # between sessions, so it must stay writable by both.
+    token_log = var_dir / "llm_tokens.jsonl"
+    token_log.touch()
+    os.chmod(token_log, 0o666)
 
     # Copy cowrie.cfg.dist so Cowrie can read defaults
     cfg_dist_src = PROJECT_ROOT / "Cowrie" / "cowrie-src" / "etc" / "cowrie.cfg.dist"
@@ -233,13 +242,9 @@ def _write_cowrie_cfg(cowrie_base: Path, config_overrides: dict) -> None:
         else:
             cfg.set("hybrid_llm", "host", hp_base_url)
 
-    # Resolve honeypot API key: explicit config → provider-specific env var → OPENAI_API_KEY
-    from Utils.llm_client import _PROVIDER_ENV_KEYS
-    hp_api_key = config.llm_api_key_hp or os.getenv(
-        _PROVIDER_ENV_KEYS.get(config.llm_provider_hp, "OPENAI_API_KEY"), ""
-    )
-    if hp_api_key:
-        cfg.set("hybrid_llm", "api_key", hp_api_key)
+    # The honeypot API key is NOT written here: cowrie.cfg is tracked in git.
+    # Cowrie reads it from COWRIE_HYBRID_LLM_API_KEY, which the compose files
+    # set from honeypot_tools._compose_env().
 
     cfg_path = cowrie_base / "etc" / "cowrie.cfg"
     cfg_path.parent.mkdir(parents=True, exist_ok=True)

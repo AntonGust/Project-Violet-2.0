@@ -1,6 +1,22 @@
 
 /Big_Ass_Dataset
 
+# Maintainer / agent private notes (Bobby + Cursor) — not for public release
+.notes/
+
+# Local config overrides (copy config.local.example.py → config.local.py)
+config.local.py
+
+# Claude Code local settings
+**/settings.local.json
+
+# Python virtual environments
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
 # Cowrie runtime data
 cowrie_config/var/
 cowrie_config_hop1/var/
@@ -10,10 +26,6 @@ cowrie_config_hop4/var/
 
 # Environment secrets
 .env
-
-# Python
-__pycache__/
-*.pyc
 
 # Lure secret mappings (real values for honeypot deployment)
 scripts/.lure_secrets

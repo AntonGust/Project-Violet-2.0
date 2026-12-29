@@ -87,18 +87,17 @@ def test_apply_to_profile():
         },
         "file_contents": {
             "/home/admin/.env": "DB_HOST=localhost\nDB_PASSWORD=s3cret_db\nDB_USER=app",
+            "/opt/backup/credentials.conf": "api_token=backup_secret_key\n",
             "/etc/hosts": "127.0.0.1 localhost",
         },
     }
 
     modified, planted = apply_honeytokens_to_profile(profile)
 
-    # Should have tokenized SSH passwords and the .env password
-    assert len(planted) >= 2  # At least root + admin SSH passwords
-
-    # SSH passwords should be modified
-    assert modified["ssh_config"]["accepted_passwords"]["root"][0] != "toor123"
-    assert modified["ssh_config"]["accepted_passwords"]["admin"][0] != "adminpass"
+    # Honeytokens apply to file_contents only — Cowrie SSH auth passwords stay unchanged
+    assert modified["ssh_config"]["accepted_passwords"]["root"][0] == "toor123"
+    assert modified["ssh_config"]["accepted_passwords"]["admin"][0] == "adminpass"
+    assert len(planted) >= 1
 
     # Each planted token should have required fields
     for token in planted:
@@ -107,6 +106,7 @@ def test_apply_to_profile():
         assert "location" in token
         assert "expected_human" in token
         assert "expected_llm" in token
+        assert token["location"] in modified["file_contents"]
 
 
 # ---------------------------------------------------------------------------

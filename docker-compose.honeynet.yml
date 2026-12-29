@@ -146,7 +146,6 @@ services:
         ipv4_address: 10.0.3.100
     environment:
       POSTGRES_PASSWORD: H0n3yp0t_R00t!
-      POSTGRES_DB: app_production
     healthcheck:
       test:
       - CMD-SHELL

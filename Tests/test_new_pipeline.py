@@ -4,6 +4,7 @@ Unit tests for Reconfigurator.new_config_pipeline (profile-based generation).
 
 import json
 import os
+import copy
 import tempfile
 from pathlib import Path
 from unittest.mock import patch, MagicMock
@@ -186,9 +187,10 @@ class TestValidateProfile:
 
 
 class TestGenerateNewProfile:
-    def test_integration_with_mocked_openai(self, minimal_profile):
+    def test_integration_with_mocked_openai(self, sample_profile):
         """Mock OpenAI to return a valid profile, verify full pipeline."""
-        # Remove id/timestamp — finalize_profile will add them
+        # Use a real profile so lure-coverage validation passes
+        minimal_profile = copy.deepcopy(sample_profile)
         minimal_profile.pop("id", None)
         minimal_profile.pop("timestamp", None)
         llm_response = json.dumps(minimal_profile)

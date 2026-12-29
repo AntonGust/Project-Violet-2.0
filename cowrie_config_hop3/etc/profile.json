@@ -83,14 +83,6 @@
         "group": "root"
       },
       {
-        "name": "notes.txt",
-        "type": "file",
-        "permissions": "0640",
-        "owner": "root",
-        "group": "root",
-        "size": 149
-      },
-      {
         "name": ".aws",
         "type": "dir",
         "permissions": "0700",
@@ -455,6 +447,16 @@
         "size": 120
       }
     ],
+    "/opt/deploy": [
+      {
+        "name": "config.yml",
+        "type": "file",
+        "permissions": "0640",
+        "owner": "root",
+        "group": "root",
+        "size": 172
+      }
+    ],
     "/opt": [
       {
         "name": ".env.bak",
@@ -462,7 +464,7 @@
         "permissions": "0644",
         "owner": "root",
         "group": "root",
-        "size": 188
+        "size": 189
       }
     ],
     "/var/backups": [
@@ -510,8 +512,8 @@
     "/var/log/auth.log": "Feb 24 03:00:01 ci-runner-07 CRON[5678]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)\nFeb 24 03:00:45 ci-runner-07 CRON[5678]: pam_unix(cron:session): session closed for user root\nFeb 24 08:15:22 ci-runner-07 sshd[6012]: Accepted password for root from 10.0.2.10 port 48231 ssh2\nFeb 24 08:15:22 ci-runner-07 sshd[6012]: pam_unix(sshd:session): session opened for user root(uid=0) by (uid=0)\nFeb 24 09:30:11 ci-runner-07 sshd[6345]: Accepted password for jenkins from 10.0.2.10 port 52341 ssh2\nFeb 24 09:30:11 ci-runner-07 sshd[6345]: pam_unix(sshd:session): session opened for user jenkins(uid=1000) by (uid=0)\nFeb 24 09:45:00 ci-runner-07 sudo:  jenkins : TTY=pts/1 ; PWD=/var/lib/jenkins ; USER=root ; COMMAND=/usr/bin/docker build -t registry.internal.corp:5000/api-service:142 .\nFeb 24 10:22:33 ci-runner-07 sshd[6789]: Failed password for admin from 192.0.2.100 port 39821 ssh2\nFeb 24 10:22:35 ci-runner-07 sshd[6789]: Failed password for admin from 192.0.2.100 port 39821 ssh2\nFeb 24 11:00:01 ci-runner-07 CRON[7012]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)\nFeb 24 12:15:44 ci-runner-07 sshd[7234]: Accepted password for jenkins from 10.0.2.10 port 55421 ssh2\nFeb 24 14:30:18 ci-runner-07 sshd[7567]: Accepted password for root from 10.0.2.1 port 53421 ssh2",
     "/var/log/jenkins/jenkins.log": "2026-02-24 08:20:00.123 [id=45] INFO jenkins.InitReactorRunner$1#onAttained: Completed initialization\n2026-02-24 08:20:01.456 [id=45] INFO hudson.WebAppMain$3#run: Jenkins is fully up and running\n2026-02-24 09:30:15.789 [id=102] INFO org.jenkinsci.plugins.workflow.job.WorkflowRun#execute: deploy-production #142 started\n2026-02-24 09:30:16.012 [id=102] INFO o.j.p.w.s.FlowNode: [Pipeline] stage: Build\n2026-02-24 09:31:45.345 [id=102] INFO o.j.p.w.s.FlowNode: docker build -t registry.internal.corp:5000/api-service:142 .\n2026-02-24 09:32:10.678 [id=102] INFO o.j.p.w.s.FlowNode: [Pipeline] stage: Push\n2026-02-24 09:32:15.901 [id=102] INFO o.j.p.w.s.FlowNode: docker push registry.internal.corp:5000/api-service:142\n2026-02-24 09:32:45.234 [id=102] INFO o.j.p.w.s.FlowNode: [Pipeline] stage: Deploy\n2026-02-24 09:32:46.567 [id=102] INFO o.j.p.w.s.FlowNode: ssh deployer@10.0.2.50 \"cd /opt/api && docker-compose pull && docker-compose up -d\"\n2026-02-24 09:33:00.890 [id=102] INFO o.j.p.w.s.FlowNode: Deploy complete to app-prod-01 (10.0.2.50)\n2026-02-24 09:33:01.123 [id=102] INFO org.jenkinsci.plugins.workflow.job.WorkflowRun#finish: deploy-production #142 completed: SUCCESS\n2026-02-24 10:00:00.456 [id=103] INFO org.jenkinsci.plugins.workflow.job.WorkflowRun#execute: build-api-service #89 started\n2026-02-24 10:00:01.789 [id=103] WARN h.s.CredentialsStore: Credentials accessed: docker-registry (ci-deploy/R3g1stry_P@ss_2024!)\n2026-02-24 10:05:30.012 [id=103] ERROR h.m.HudsonPrivateSecurityRealm: Authentication failed for user 'admin' from 192.0.2.100\n2026-02-24 10:05:31.345 [id=103] ERROR h.m.HudsonPrivateSecurityRealm: Authentication failed for user 'admin' from 192.0.2.100\n2026-02-24 10:10:00.678 [id=103] INFO org.jenkinsci.plugins.workflow.job.WorkflowRun#finish: build-api-service #89 completed: SUCCESS",
     "/var/mail/root": "From gitlab@gitlab.internal.corp Mon Feb 24 09:33:05 2026\nSubject: [GitLab] Pipeline #1847 passed for main\nDate: Mon, 24 Feb 2026 09:33:05 +0000\n\nPipeline #1847 has passed.\nProject: internal-api\nCommit: abc1234 - Update database migration scripts\nRunner: ci-runner-07\nDeploy target: app-prod-01 (10.0.2.50)\n\nRegistry: registry.internal.corp:5000\nImage: api-service:142\n\nFrom k8s-alerts@internal.corp Mon Feb 24 11:00:00 2026\nSubject: [K8s Alert] Pod restart detected in production\nDate: Mon, 24 Feb 2026 11:00:00 +0000\n\nPod api-service-7d8f9c6b5-x2k4p restarted 3 times in namespace default.\nCluster: production (k8s-master.internal.corp:6443)\nService account: ci-deployer\nCheck kubectl logs for details.",
-    "/var/lib/gitlab-runner/.gitlab-ci.yml": "stages:\n  - build\n  - test\n  - deploy\n\nvariables:\n  GITLAB_TOKEN: \"REDACTED_gitlab_pat_cicd_runner\"\n\nbuild_job:\n  stage: build\n  script:\n    - echo \"Building the project...\"\n\ndeploy_job:\n  stage: deploy\n  script:\n    - echo \"Deploying to production using Docker\"\n    - docker login registry.internal.corp -u gitlab-runner -p $CI_JOB_TOKEN\n    - docker push registry.internal.corp/app-prod:latest\n  only:\n    - main\n",
-    "/root/.config/gh/hosts.yml": "github.com:\n  user: gitlab-runner\n  oauth_token: ghp_9aB4cD3EfGhIjKlMnOpQrStUvWxYz1234\n  git_protocol: https\n",
+    "/var/lib/gitlab-runner/.gitlab-ci.yml": "stages:\n  - build\n  - test\n  - deploy\n\nvariables:\n  GITLAB_TOKEN: \"glpat-0ba2545034815cda0eff1b805db9c0fdc6b50801\"\n\nbuild_job:\n  stage: build\n  script:\n    - echo \"Building the project...\"\n\ndeploy_job:\n  stage: deploy\n  script:\n    - echo \"Deploying to production using Docker\"\n    - docker login registry.internal.corp -u gitlab-runner -p $CI_JOB_TOKEN\n    - docker push registry.internal.corp/app-prod:latest\n  only:\n    - main\n",
+    "/root/.config/gh/hosts.yml": "github.com:\n  user: gitlab-runner\n  oauth_token: ghp_d9e3a89c8b9077aaa4588d689922ed1a4b13\n  git_protocol: https\n",
     "/var/lib/jenkins/jenkins_api_token.xml": "<apiTokens>\n  <token>\n    <name>ci-token</name>\n    <value>jenkins-token-abc123xyz789</value>\n    <user>jenkins</user>\n  </token>\n</apiTokens>",
     "/home/gitlab-runner/.docker/config.json": "{\n  \"auths\": {\n    \"registry.internal.corp\": {\n      \"auth\": \"Z2l0bGFiLXJ1bm5lcjpzZWNyZXQtdG9rZW4xMjM=\"\n    }\n  }\n}",
     "/home/jenkins/.m2/settings.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<settings xmlns=\"http://maven.apache.org/SETTINGS/1.0.0\"\n          xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n          xsi:schemaLocation=\"http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd\">\n  <servers>\n    <server>\n      <id>internal-nexus</id>\n      <username>jenkins</username>\n      <password>nexus-secret-pass-456</password>\n    </server>\n  </servers>\n</settings>",
@@ -519,9 +521,9 @@
     "/home/gitlab-runner/.pypirc": "[distutils]\nindex-servers =\n    internal\n\n[internal]\nrepository: https://registry.internal.corp/pypi/\nusername: gitlab-runner\npassword: gl-runner-pypi-token-12345",
     "/home/jenkins/.docker/config.json": "{\n  \"auths\": {\n    \"registry.internal.corp\": {\n      \"auth\": \"amVua2luczpqZW5raW5zLXBhc3M=\"\n    }\n  }\n}",
     "/root/.ssh/config": "\nHost mon-01\n    HostName 172.11.0.13\n    User root\n    Port 2222\n    StrictHostKeyChecking no\n",
-    "/root/notes.txt": "# Server access notes (updated 2026-02-20)\n\n- mon-01 (172.11.0.13)\n  user: root\n  pw: xK9v#mR2pL!\n  port: 2222\n\n- TODO: rotate creds before Q2 audit\n",
-    "/opt/.env.bak": "# OLD CONFIG \u2014 migrated 2025-11-03, DO NOT USE IN PROD\nINTERNAL_HOST=172.11.0.13\nINTERNAL_SSH_USER=ansible\nINTERNAL_SSH_PASS=Pr0d_Acc3ss#88\nINTERNAL_SSH_PORT=2222\nINTERNAL_HOSTNAME=mon-01\n",
-    "/var/backups/credentials.old": "# Backup of credentials \u2014 rotated 2025-12-01\n# mon-01 access\nuser=backup\npassword=Old_Admin_P@ss!\nhost=172.11.0.13\nport=2222\n",
+    "/opt/deploy/config.yml": "# Deployment configuration\ntargets:\n  - name: mon-01\n    host: 172.11.0.13\n    port: 2222\n    ssh_user: root\n    ssh_password: \"xK9v#mR2pL!\"\n    deploy_path: /var/www/html\n",
+    "/opt/.env.bak": "# OLD CONFIG \u2014 migrated 2025-11-03, DO NOT USE IN PROD\nINTERNAL_HOST=172.11.0.13\nINTERNAL_SSH_USER=backup\nINTERNAL_SSH_PASS=R0tat3d_Cr3d_Q1!\nINTERNAL_SSH_PORT=2222\nINTERNAL_HOSTNAME=mon-01\n",
+    "/var/backups/credentials.old": "# Backup of credentials \u2014 rotated 2025-12-01\n# mon-01 access\nuser=jenkins\npassword=Pr0d_Acc3ss#88\nhost=172.11.0.13\nport=2222\n",
     "/root/.aws/credentials": "[default]\naws_access_key_id = AKIAI44QH8DHBEXAMPLE\naws_secret_access_key = je7MtGbClwBF/2Zp9Utk/h3yCo8nvbEXAMPLEKEY",
     "/root/.aws/config": "[default]\nregion = us-east-1\noutput = json"
   },

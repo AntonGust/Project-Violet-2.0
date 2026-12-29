@@ -73,7 +73,7 @@ curl -s http://localhost:9090/-/healthy
 curl -s http://localhost:3000/api/org
 curl -s http://localhost:3000/api/health
 curl -s http://localhost:3000/api/dashboards/home
-curl -H "Authorization: Bearer glsa_7xKf9mN3pQ2wR5tY8vB1cD4eF6gH0jL_a3b2c1" \
+curl -H "Authorization: Bearer REDACTED_gitlab_sa_token" \
   http://localhost:3000/api/dashboards/home
 curl -s http://localhost:9090/api/v1/targets | jq '.data.activeTargets[] | {instance: .labels.instance, health: .health}'
 ```
@@ -318,7 +318,7 @@ password: Pr0m_Scr4pe_Auth!2024
 
 **Alertmanager Webhook (in /etc/alertmanager/alertmanager.yml backup):**
 ```
-https://hooks.slack.com/services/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
+REDACTED_slack_webhook_url
 ```
 
 **Current Gap:**

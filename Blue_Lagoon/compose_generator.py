@@ -201,13 +201,10 @@ def _build_db_service(hop_num: int, hop_index: int, run_id: str, hop) -> dict | 
             "retries": 15,
         }
     else:
-        env = {"POSTGRES_PASSWORD": root_password}
-        dbs = db_config.get("databases", [])
-        for db in dbs:
-            if db["name"] != "postgres":
-                env["POSTGRES_DB"] = db["name"]
-                break
-        svc["environment"] = env
+        # No POSTGRES_DB: the seed SQL creates every database itself, and
+        # Postgres has no CREATE DATABASE IF NOT EXISTS, so pre-creating
+        # one here makes the init script fail and the container exit.
+        svc["environment"] = {"POSTGRES_PASSWORD": root_password}
         svc["healthcheck"] = {
             "test": ["CMD-SHELL", "pg_isready -U postgres"],
             "interval": "5s",

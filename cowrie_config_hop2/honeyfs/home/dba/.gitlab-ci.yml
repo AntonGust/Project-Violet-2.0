@@ -3,7 +3,7 @@ stages:
   - deploy
 
 variables:
-  GITLAB_TOKEN: "REDACTED_gitlab_pat_db_ci_deploy"
+  GITLAB_TOKEN: "glpat-c5a623412da1d06e221f126c3cbd327e8a6b58a9"
 
 build_job:
   stage: build

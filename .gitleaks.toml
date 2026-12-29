@@ -1,0 +1,14 @@
+title = "Project Violet gitleaks config"
+
+[allowlist]
+description = "Honeypot lure content and upstream Cowrie examples are intentional fiction."
+paths = [
+  '''Reconfigurator/profiles/''',
+  '''cowrie_config/''',
+  '''cowrie_config_hop[0-9]+/''',
+  '''Cowrie/cowrie-src/''',
+  '''Reconfigurator/RagData/''',
+  '''Reconfigurator/new_config_pipeline\.py''',
+  '''scripts/gcp_lure\.py''',
+  '''docs/upcoming/''',
+]

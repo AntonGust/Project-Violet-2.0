@@ -4,7 +4,7 @@ stages:
   - deploy
 
 variables:
-  GITLAB_TOKEN: "REDACTED_gitlab_pat_cicd_runner"
+  GITLAB_TOKEN: "glpat-0ba2545034815cda0eff1b805db9c0fdc6b50801"
 
 build_job:
   stage: build

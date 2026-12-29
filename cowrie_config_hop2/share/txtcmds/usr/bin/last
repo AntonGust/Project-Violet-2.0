@@ -1,10 +1,9 @@
-root       pts/0   10.0.1.1         Wed May 06 07:03   - Wed May 06 07:03  (  still logged in)
-postgres   pts/1   10.0.3.1         Wed May 06 04:31   - Wed May 06 04:31  (  still logged in)
-dba        pts/2   10.0.3.71        Tue May 05 00:50   - Tue May 05 00:50  (07:22)
-root       pts/3   10.0.1.1         Mon May 04 09:05   - Mon May 04 09:05  (00:57)
-postgres   pts/4   10.0.3.1         Sun May 03 03:52   - Sun May 03 03:52  (07:53)
-dba        pts/5   10.0.3.71        Fri May 01 02:45   - Fri May 01 02:45  (05:34)
-root       pts/6   10.0.1.1         Wed Apr 29 01:35   - Wed Apr 29 01:35  (06:08)
-postgres   pts/7   10.0.3.1         Fri Apr 24 07:31   - Fri Apr 24 07:31  (07:48)
+root       pts/0   10.0.1.1         Mon Dec 28 06:49   - Mon Dec 28 06:49  (  still logged in)
+postgres   pts/1   10.0.3.1         Mon Dec 28 07:10   - Mon Dec 28 07:10  (  still logged in)
+dba        pts/2   10.0.3.198       Sat Dec 26 22:03   - Sat Dec 26 22:03  (04:30)
+root       pts/3   10.0.1.1         Sat Dec 26 00:22   - Sat Dec 26 00:22  (02:02)
+postgres   pts/4   10.0.3.1         Thu Dec 24 20:56   - Thu Dec 24 20:56  (03:48)
+dba        pts/5   10.0.3.198       Tue Dec 22 23:53   - Tue Dec 22 23:53  (00:33)
+root       pts/6   10.0.1.1         Sun Dec 20 22:48   - Sun Dec 20 22:48  (05:14)
 
-wtmp begins Thu Feb 05 11:14:32 2026
+wtmp begins Tue Sep 29 08:55:22 2026

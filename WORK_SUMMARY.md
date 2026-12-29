@@ -152,21 +152,28 @@ Rewrote the SSH command execution layer to fix critical buffer synchronization i
 
 ## 5. Test Coverage
 
-**297 test functions, 634 assertions across 11 test files (3,946 total lines).**
+**426 test functions across 17 test files.**
 
-| File | Tests | Asserts | Coverage |
-|------|-------|---------|----------|
-| `test_llm_fallback.py` | 56 | 84 | LLMFallbackHandler, SessionStateRegister, impact classification, install detection, prompt building, SIGUSR1 reload |
-| `test_prequery.py` | 45 | 68 | Context extraction, path extraction, command family matching, wrapper stripping, compound commands, budget limits |
-| `test_profile_converter.py` | 39 | 100 | Pickle generation, honeyfs output, txtcmds, userdb, LLM prompt, full deployment |
-| `test_new_pipeline.py` | 15 | 28 | Profile generation, sampling, prompt building, finalization, validation, novelty |
-| `test_stats_utils.py` | 38 | 117 | Statistical utility functions |
-| `test_metrics_entropy.py` | 23 | 44 | Entropy calculation metrics |
-| `test_metrics_mitre_distribution.py` | 22 | 52 | MITRE tactic/technique distribution |
-| `test_metrics_sequences.py` | 24 | 60 | Tactic sequence analysis, edit distance |
-| `test_metrics_session_length.py` | 20 | 50 | Session length statistics |
-| `test_utils.py` | 14 | 27 | JSON extraction, config lock utilities |
-| `conftest.py` | — | — | Shared fixtures (wordpress_profile, sample sessions) |
+| File | Tests | Coverage |
+|------|-------|----------|
+| `test_llm_fallback.py` | 56 | LLMFallbackHandler, SessionStateRegister, impact classification, install detection, prompt building, SIGUSR1 reload |
+| `test_prequery.py` | 45 | Context extraction, path extraction, command family matching, wrapper stripping, compound commands, budget limits |
+| `test_attack_state.py` | 44 | Attack state register, hostname/credential tracking, ANSI stripping, SSH failure handling |
+| `test_profile_converter.py` | 39 | Pickle generation, honeyfs output, txtcmds, userdb, LLM prompt, full deployment |
+| `test_stats_utils.py` | 38 | Statistical utility functions |
+| `test_cheat.py` | 24 | CHeaT unicode tokens, canary URLs, prompt traps, tool traps, detector |
+| `test_metrics_sequences.py` | 24 | Tactic sequence analysis, edit distance |
+| `test_metrics_entropy.py` | 23 | Entropy calculation metrics |
+| `test_metrics_mitre_distribution.py` | 22 | MITRE tactic/technique distribution |
+| `test_metrics_session_length.py` | 20 | Session length statistics |
+| `test_new_pipeline.py` | 15 | Profile generation, sampling, prompt building, finalization, validation, novelty |
+| `test_utils.py` | 14 | JSON extraction, config lock utilities |
+| `test_lure_agent.py` | 11 | Lure enrichment and breadcrumb injection |
+| `test_pentest_log_formatter.py` | 9 | Pentest report formatting |
+| `test_pentest_mode.py` | 6 | Pentest spin-up helpers |
+| `test_lure_cache.py` | 3 | Lure cache read/write |
+| `test_deployment_secrets.py` | 2 | Runtime `REDACTED_*` placeholder substitution |
+| `conftest.py` | — | Shared fixtures (wordpress_profile, sample sessions) |
 
 ## 6. End-to-End Verification
 

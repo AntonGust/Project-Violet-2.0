@@ -1,9 +1,8 @@
-root       pts/0   10.0.1.1         Wed May 06 11:02   - Wed May 06 11:02  (  still logged in)
-sysops     pts/1   10.0.3.1         Wed May 06 09:12   - Wed May 06 09:12  (  still logged in)
-deploy     pts/2   10.0.3.111       Tue May 05 03:21   - Tue May 05 03:21  (00:50)
-root       pts/3   172.17.0.1       Mon May 04 03:41   - Mon May 04 03:41  (06:12)
-sysops     pts/4   172.17.0.192     Sun May 03 02:13   - Sun May 03 02:13  (02:16)
-deploy     pts/5   10.0.1.1         Fri May 01 05:37   - Fri May 01 05:37  (04:34)
-root       pts/6   10.0.3.1         Wed Apr 29 10:53   - Wed Apr 29 10:53  (02:15)
+root       pts/0   10.0.1.1         Sun Dec 27 23:32   - Sun Dec 27 23:32  (  still logged in)
+sysops     pts/1   10.0.3.1         Mon Dec 28 01:09   - Mon Dec 28 01:09  (  still logged in)
+root       pts/2   10.0.3.134       Sun Dec 27 08:53   - Sun Dec 27 08:53  (04:40)
+sysops     pts/3   172.17.0.1       Sat Dec 26 00:33   - Sat Dec 26 00:33  (04:02)
+root       pts/4   172.17.0.50      Thu Dec 24 22:07   - Thu Dec 24 22:07  (02:20)
+sysops     pts/5   10.0.1.1         Wed Dec 23 01:37   - Wed Dec 23 01:37  (05:24)
 
-wtmp begins Thu Feb 05 11:14:50 2026
+wtmp begins Tue Sep 29 08:55:40 2026

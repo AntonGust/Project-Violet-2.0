@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-07-09 — Public release scrub
+
+### Repo hygiene & secrets
+
+- Untrack `venv/`, `.venv/`, and `cowrie_config_hop4/var/` runtime artifacts from git
+- Add `.gitleaks.toml` and GitHub Actions `gitleaks` workflow
+- Add `scripts/sanitize_committed_secrets.py`; scrub ghp_/AWS/slack lure tokens in profiles
+- Add `Utils/deployment_secrets.py` — substitutes `REDACTED_*` placeholders at deploy time
+- Add `.env.example`, `config.local.example.py`; default `config.py` providers to `openai`
+- Add `SECURITY.md`, `docs/DEPLOYMENT.md`; update README and honeynet topology docs (star, 4-hop)
+
+### Tests & tooling
+
+- Fix `Tests/test_llm_fallback.py` — mock `cowrie.shell.db_proxy` for package imports
+- Fix `Tests/test_cheat.py::test_apply_to_profile` — honeytokens apply to `file_contents` only
+- Fix `Tests/test_new_pipeline.py` integration mock to use wordpress profile for lure validation
+- Add `Tests/test_deployment_secrets.py`; set `pythonpath = .` in `pytest.ini`
+- **426 tests** across **17 files** — all passing (`pytest Tests/`)
+
+### Claude Code
+
+- Add `.claude/skills/sc-harden/SKILL.md` (hardening loop from design doc)
+
 ## 2026-04-23 — Attacker loop fixes (test8 + test9)
 
 Three rounds of analysis and fixes targeting loop behaviour observed in nemotron-test8 and test9.

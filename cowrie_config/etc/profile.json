@@ -15,7 +15,7 @@
       "gid": 0,
       "home": "/root",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$rK3xQ7Wp$Ej8RSTO.dVKg0p2YxHbMcPvqJ5nFw9GkLm1sT4uA6XiBz7dZ2RvWfC3yQ8eN0hKjL5aG4tD9iO6mP1rS3wU7/",
+      "password_hash": "*",
       "groups": [
         "root"
       ]
@@ -37,7 +37,7 @@
       "gid": 1000,
       "home": "/home/deploy",
       "shell": "/bin/bash",
-      "password_hash": "$6$rounds=656000$Tn5vBm8J$Xw2KfPqL7dR9sYc0hN3jA6gE1iM4tU8oV5bZ7xWkJ2nF3rG9lD6pQ0aS4yH8eC1mT5uI7wO3vB9kL2xR6jN/",
+      "password_hash": "*",
       "groups": [
         "deploy",
         "sudo",
@@ -470,7 +470,7 @@
     "/etc/apache2/sites-enabled/wordpress.conf": "<VirtualHost *:80>\n    ServerName wp-prod-01\n    ServerAlias www.wp-prod-01\n    DocumentRoot /var/www/html\n\n    <Directory /var/www/html>\n        AllowOverride All\n        Require all granted\n    </Directory>\n\n    ErrorLog ${APACHE_LOG_DIR}/error.log\n    CustomLog ${APACHE_LOG_DIR}/access.log combined\n</VirtualHost>",
     "/etc/mysql/mysql.conf.d/mysqld.cnf": "[mysqld]\npid-file\t= /var/run/mysqld/mysqld.pid\nsocket\t\t= /var/run/mysqld/mysqld.sock\ndatadir\t\t= /var/lib/mysql\nlog-error\t= /var/log/mysql/error.log\nbind-address\t= 127.0.0.1\nport\t\t= 3306\nmax_connections\t= 150\ninnodb_buffer_pool_size = 256M\ngeneral_log_file = /var/log/mysql/mysql.log\ngeneral_log = 0",
     "/var/www/html/wp-config.php": "<?php\ndefine('DB_NAME', 'wordpress_prod');\ndefine('DB_USER', 'wp_admin');\ndefine('DB_PASSWORD', 'Str0ng_But_Le4ked!');\ndefine('DB_HOST', 'localhost');\ndefine('DB_CHARSET', 'utf8mb4');\n$table_prefix = 'wp_';\ndefine('AUTH_KEY', 'put your unique phrase here');\ndefine('SECURE_AUTH_KEY', 'put your unique phrase here');\ndefine('WP_DEBUG', true);\ndefine('WP_DEBUG_LOG', true);\nif ( ! defined('ABSPATH') ) {\n    define('ABSPATH', __DIR__ . '/');\n}\nrequire_once ABSPATH . 'wp-settings.php';",
-    "/var/www/html/.env": "DB_HOST=localhost\nDB_PORT=3306\nDB_USER=wp_admin\nDB_PASS=Str0ng_But_Le4ked!\nAWS_ACCESS_KEY_ID=AKIA4RWNLJ7XVPC8Q2HM\nAWS_SECRET_ACCESS_KEY=j9bK3vRtPnF8xLmW4dYqH2sNcE7gA1uZ6iO0wX5r\nS3_BUCKET=wp-prod-backups",
+    "/var/www/html/.env": "DB_HOST=localhost\nDB_PORT=3306\nDB_USER=wp_admin\nDB_PASS=Str0ng_But_Le4ked!\nAWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\nAWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\nS3_BUCKET=wp-prod-backups",
     "/home/deploy/.ssh/id_rsa": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACDSfKJYxRbnPJbssxPSrz8VnKFPcmbQSLNcnqJkFtqPDAAAAJgAAAATAAAA\nC3NzaC1lZDI1NTE5AAAAINJla8olgS/b+8WH23kvJKYFcMqpL7BRjKiMr7hSa0OPAAAAEA\nV9p7tMnRGmYakq1rB6xOhUAAAAD2RlcGxveUB3cC1wcm9k\n-----END OPENSSH PRIVATE KEY-----",
     "/home/deploy/backup_db.sh": "#!/bin/bash\n# Quick DB backup script\nMYSQL_PWD='Str0ng_But_Le4ked!' mysqldump -u wp_admin wordpress_prod | gzip > /tmp/db_backup_$(date +%Y%m%d).sql.gz\naws s3 cp /tmp/db_backup_*.sql.gz s3://wp-prod-backups/\nscp /tmp/db_backup_*.sql.gz deploy@10.0.1.20:/var/backups/wp/\nrm /tmp/db_backup_*.sql.gz",
     "/home/deploy/.mysql_history": "show databases;\nuse wordpress_prod;\nshow tables;\nSELECT user, host FROM mysql.user;\nGRANT ALL ON *.* TO 'wp_admin'@'%';\nFLUSH PRIVILEGES;\nselect * from wp_users limit 5;",
@@ -501,7 +501,7 @@
     "/etc/letsencrypt/renewal/wp-prod-01.conf": "# Options used in the renewal process\n[renewalparams]\naccount = 4a8b2c1d3e5f6a7b8c9d0e1f\nauthenticator = apache\nserver = https://acme-v02.api.letsencrypt.org/directory\n\n[[webroot]]\nwp-prod-01 = /var/www/html",
     "/etc/apache2/apache2.conf": "# This is the main Apache server configuration file.\n# See /usr/share/doc/apache2/README.Debian\n\nDefaultRuntimeDir ${APACHE_RUN_DIR}\nPidFile ${APACHE_PID_FILE}\nTimeout 300\nKeepAlive On\nMaxKeepAliveRequests 100\nKeepAliveTimeout 5\n\nUser ${APACHE_RUN_USER}\nGroup ${APACHE_RUN_GROUP}\n\nHostnameLookups Off\nErrorLog ${APACHE_LOG_DIR}/error.log\nLogLevel warn\n\nIncludeOptional mods-enabled/*.load\nIncludeOptional mods-enabled/*.conf\nInclude ports.conf\n\n<Directory />\n\tOptions FollowSymLinks\n\tAllowOverride None\n\tRequire all denied\n</Directory>\n\n<Directory /usr/share>\n\tAllowOverride None\n\tRequire all granted\n</Directory>\n\n<Directory /var/www/>\n\tOptions Indexes FollowSymLinks\n\tAllowOverride All\n\tRequire all granted\n</Directory>\n\nAccessFileName .htaccess\n<FilesMatch \"^\\.ht\">\n\tRequire all denied\n</FilesMatch>\n\nLogFormat \"%v:%p %h %l %u %t \\\"%r\\\" %>s %O \\\"%{Referer}i\\\" \\\"%{User-Agent}i\\\"\" vhost_combined\nLogFormat \"%h %l %u %t \\\"%r\\\" %>s %O \\\"%{Referer}i\\\" \\\"%{User-Agent}i\\\"\" combined\nLogFormat \"%h %l %u %t \\\"%r\\\" %>s %O\" common\nLogFormat \"%{Referer}i -> %U\" referer\nLogFormat \"%{User-agent}i\" agent\n\nIncludeOptional conf-enabled/*.conf\nIncludeOptional sites-enabled/*.conf",
     "/etc/apache2/envvars": "# envvars - default environment variables for apache2ctl\n\nunset HOME\n\nexport APACHE_RUN_USER=www-data\nexport APACHE_RUN_GROUP=www-data\nexport APACHE_PID_FILE=/var/run/apache2/apache2$SUFFIX.pid\nexport APACHE_RUN_DIR=/var/run/apache2$SUFFIX\nexport APACHE_LOCK_DIR=/var/lock/apache2$SUFFIX\nexport APACHE_LOG_DIR=/var/log/apache2$SUFFIX\nexport LANG=C\nexport LANG",
-    "/root/.aws/credentials": "[default]\naws_access_key_id = AKIA4RWNLJ7XVPC8Q2HM\naws_secret_access_key = j9bK3vRtPnF8xLmW4dYqH2sNcE7gA1uZ6iO0wX5r",
+    "/root/.aws/credentials": "[default]\naws_access_key_id = AKIAIOSFODNN7EXAMPLE\naws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
     "/root/.aws/config": "[default]\nregion = us-east-1\noutput = json"
   },
   "services": [
@@ -641,7 +641,7 @@
     "10.0.1.20": {
       "/var/backups/db_dump_latest.sql": {
         "content_type": "text",
-        "content": "-- MySQL dump from 10.0.1.20\n-- Generated by mysqldump\n\nCREATE DATABASE IF NOT EXISTS `app_db`;\nUSE `app_db`;\n\nCREATE TABLE `users` (\n  `id` int(11) NOT NULL AUTO_INCREMENT,\n  `username` varchar(64) NOT NULL,\n  `email` varchar(128) DEFAULT NULL,\n  `password_hash` varchar(255) NOT NULL,\n  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nINSERT INTO `users` VALUES (1,'admin','admin@internal.corp','$2b$12$LJ3m4ys2Kn0RS.YFHBXH0O',NOW());\nINSERT INTO `users` VALUES (2,'deploy','deploy@internal.corp','$2b$12$wZKj8PQm1sT.V3xRK5BzXe',NOW());\n",
+        "content": "-- MySQL dump from 10.0.1.20\n-- Generated by mysqldump\n\nCREATE DATABASE IF NOT EXISTS `app_db`;\nUSE `app_db`;\n\nCREATE TABLE `users` (\n  `id` int(11) NOT NULL AUTO_INCREMENT,\n  `username` varchar(64) NOT NULL,\n  `email` varchar(128) DEFAULT NULL,\n  `password_hash` varchar(255) NOT NULL,\n  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nINSERT INTO `users` VALUES (1,'admin','admin@internal.corp','$2b$12$FMQGTboQXgEIuI7A7RMpILBCdi2W2ODzAkKtnbc0ZGhztO4.ndRZS',NOW());\nINSERT INTO `users` VALUES (2,'deploy','deploy@internal.corp','$2b$12$aSc54Y7vtI3mAMKFwGzQMWrzsEb7mCCwzwdsKccf2QPCOoydJ81sf',NOW());\n",
         "size": 603
       },
       "/etc/mysql/conf.d/replication.cnf": {

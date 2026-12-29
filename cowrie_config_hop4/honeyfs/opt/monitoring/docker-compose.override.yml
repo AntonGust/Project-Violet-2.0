@@ -1,0 +1,9 @@
+version: '3.7'
+services:
+  grafana:
+    privileged: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+  prometheus:
+    volumes:
+      - /var/run/secrets/kubernetes.io/serviceaccount:/var/run/secrets/kubernetes.io/serviceaccount:ro
